@@ -271,6 +271,9 @@ function buildWidget(model) {
       if (i < states.length - 2) cols[i % 2].addSpacer(4);
     });
   }
+  // Bouton sans effet : son clic recharge le widget sans ouvrir Scriptable
+  const tap = widget.addStack();
+  tap.addButton(" ", { id: "noop" });
   return widget;
 }
 
