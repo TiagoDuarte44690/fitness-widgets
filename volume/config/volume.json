@@ -12,8 +12,9 @@
   "timed": {
     "escalade_bloc": { "coef": 4, "fallbackMinutes": 90 },
     "escalade_voie": { "coef": 3,   "fallbackMinutes": 120 },
-    "pole":          { "coef": 2,   "fallbackMinutes": 70 }
+    "pole":          { "coef": 2,   "fallbackMinutes": 70 },
+    "badminton":     { "coef": 2,   "fallbackMinutes": 90 }
   },
-  "groups": ["Musculation", "Gainage", "Souplesse", "Escalade", "Pole dance"],
+  "groups": ["Musculation", "Gainage", "Souplesse", "Escalade", "Pole dance", "Badminton"],
   "load": { "weeksShown": 8, "acuteDays": 7, "chronicDays": 28 }
 }

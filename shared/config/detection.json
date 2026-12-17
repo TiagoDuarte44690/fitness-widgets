@@ -71,6 +71,8 @@
     { "key": "escalade_voie", "label": "Escalade (voie)", "group": "Escalade",
       "category": "^climb", "exercise": "." },
     { "key": "pole", "label": "Pole dance", "group": "Pole dance",
-      "exercise": "pole dance" }
+      "exercise": "pole dance" },
+    { "key": "badminton", "label": "Badminton", "group": "Badminton",
+      "exercise": "badminton" }
   ]
 }
