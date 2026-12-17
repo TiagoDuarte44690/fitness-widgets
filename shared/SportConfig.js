@@ -21,20 +21,26 @@ module.exports = function build({ detection, objectif, volume }) {
 
   const activities = {};
   for (const [key, base] of Object.entries(detection.activities)) {
-    const plan = objectif.activities[key];
     // Escalade et pole dance : séances chronométrées, leur charge vient de volume.json > timed
     const intensity = volume.activities[key] || (base.detect.length === 0 ? { coef: 0 } : undefined);
-    if (!plan) throw new Error(`Séance « ${key} » absente de objectif/config/objectif.json`);
     if (!intensity) throw new Error(`Séance « ${key} » absente de volume/config/volume.json`);
+    // Sans entrée dans objectif.json, la séance compte dans le volume seulement (quota, Top 3 : non)
+    const tracked = Boolean(objectif.activities[key]);
+    const plan = objectif.activities[key] || { priority: 3, quota: 1, duration: intensity.duration, recoveryHours: 0 };
     if (!(String(plan.priority) in objectif.priorityWeights)) {
       throw new Error(`Priorité invalide (${key}.priority) : ${plan.priority}`);
     }
+    if (!tracked && intensity.duration === undefined) {
+      throw new Error(`Séance « ${key} » absente de objectif/config/objectif.json ` +
+        `(ou ajoute « duration » dans volume/config/volume.json pour la compter dans le volume seulement)`);
+    }
     activities[key] = {
       ...base,
+      tracked,
       priority: plan.priority,
       indicative: plan.indicative === true,
       quota: number(plan.quota, `${key}.quota`, 0.01),
-      duration: number(plan.duration, `${key}.duration`, 1),
+      duration: number(plan.duration, tracked ? `${key}.duration` : `${key}.duration (volume.json)`, 1),
       recoveryHours: number(plan.recoveryHours, `${key}.recoveryHours`, 0),
       coef: number(intensity.coef, `${key}.coef`, 0),
       detect: base.detect.map(rule => ({
@@ -43,6 +49,11 @@ module.exports = function build({ detection, objectif, volume }) {
           exercise: regex(req.exercise, `${key}.detect`),
           sets: number(req.sets, `${key}.detect.sets`, 1)
         }))
+      })),
+      bonus: (base.bonus || []).map(joker => ({
+        exercise: regex(joker.exercise, `${key}.bonus`),
+        sets: number(joker.sets, `${key}.bonus.sets`, 1),
+        minutes: number(joker.minutes, `${key}.bonus.minutes`, 0)
       }))
     };
   }

@@ -22,7 +22,7 @@ module.exports = function (D) {
     const monday = D.mondayOf(today);
     const sunday = D.addDays(monday, 6);
     const elapsed = D.dayIndex(today) + 1;
-    return Object.entries(cfg.activities).map(([key, activity]) => {
+    return Object.entries(cfg.activities).filter(([, activity]) => activity.tracked !== false).map(([key, activity]) => {
       const done = creditIn(sessions, key, monday, sunday);
       const remaining = Math.max(activity.quota - done, 0);
       const expected = activity.quota * elapsed / 7;

@@ -59,9 +59,13 @@ module.exports = function (D) {
       for (const [key, activity] of Object.entries(cfg.activities)) {
         const credit = creditFor(activity, rows);
         if (credit > 0) {
-          const minutes = activity.duration * credit;
+          // Exercices joker : jamais requis, mais ajoutent du temps à la séance (donc du volume)
+          const jokers = (activity.bonus || []).filter(joker =>
+            rows.filter(row => joker.exercise.test(row.exercise)).length >= joker.sets);
+          const bonusMinutes = jokers.reduce((sum, joker) => sum + joker.minutes, 0);
+          const minutes = activity.duration * credit + bonusMinutes;
           all.push({
-            date, key, kind: "strength", credit, minutes, estimated: false,
+            date, key, kind: "strength", credit, minutes, bonusMinutes, estimated: false,
             group: activity.group, load: minutes * activity.coef
           });
         }

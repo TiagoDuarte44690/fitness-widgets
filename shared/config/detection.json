@@ -1,29 +1,29 @@
 {
-  "_aide": "Règles de détection des séances dans l'export FitNotes. Une séance est comptée un jour donné si, pour une règle, TOUTES les exigences sont remplies : au moins 'sets' séries dont le nom d'exercice correspond à l'expression 'exercise' (regex, insensible à la casse). 'credit' : valeur de la séance (1 = complète, 0.5 = demi-séance). On prend la meilleure règle atteinte.",
+  "_aide": "Règles de détection des séances dans l'export FitNotes. OBLIGATOIRE (detect) : une séance est comptée un jour donné si, pour une règle, TOUTES les exigences sont remplies : au moins 'sets' séries dont le nom d'exercice correspond à l'expression 'exercise' (regex, insensible à la casse). 'credit' : valeur de la séance (1 = complète). JOKER (bonus) : exercice en plus qui n'est jamais requis ; s'il est fait (au moins 'sets' séries) il ajoute 'minutes' à la durée de la séance, donc au volume, sans toucher aux quotas. Un exercice en x1 est réservé aux maximums : les séances demandent x2 et plus.",
   "activities": {
     "haut": {
       "label": "Haut du corps", "short": "Haut", "group": "Musculation",
       "detect": [
         { "credit": 1, "all": [
-          { "exercise": "^pull-?up( x\\d+)?$", "sets": 2 },
-          { "exercise": "^dips?( x\\d+)?$", "sets": 2 },
-          { "exercise": "^push-?up normal", "sets": 1 },
-          { "exercise": "^push-?up large", "sets": 1 } ] },
-        { "credit": 1, "all": [ { "exercise": "^muscle-?up", "sets": 4 } ] },
-        { "credit": 0.5, "all": [
-          { "exercise": "^pull-?up( x\\d+)?$", "sets": 1 },
-          { "exercise": "^dips?( x\\d+)?$", "sets": 1 },
-          { "exercise": "^push-?up", "sets": 1 } ] }
+          { "exercise": "^pull-?up( x(?!1$)\\d+)?$", "sets": 2 },
+          { "exercise": "^dips?( x(?!1$)\\d+)?$", "sets": 2 },
+          { "exercise": "^push-?up normal( x(?!1$)\\d+)?$", "sets": 1 },
+          { "exercise": "^push-?up large( x(?!1$)\\d+)?$", "sets": 1 } ] }
       ]
+    },
+    "muscleup": {
+      "_aide": "Séance spéciale muscle-up : comptée dans le volume seulement (durée et coef dans volume/config/volume.json). Pour la remettre dans les quotas et le Top 3, ajoute une entrée « muscleup » dans objectif/config/objectif.json.",
+      "label": "Muscle-up", "short": "Muscle-up", "group": "Musculation",
+      "detect": [ { "credit": 1, "all": [ { "exercise": "^muscle-?up", "sets": 4 } ] } ]
     },
     "biceps": {
       "label": "Biceps", "short": "Biceps", "group": "Musculation",
       "detect": [
         { "credit": 1, "all": [
           { "exercise": "^curl biceps l", "sets": 4 },
-          { "exercise": "^curl biceps r", "sets": 4 },
-          { "exercise": "^pull-?up biceps", "sets": 3 } ] }
-      ]
+          { "exercise": "^curl biceps r", "sets": 4 } ] }
+      ],
+      "bonus": [ { "exercise": "^pull-?up biceps", "sets": 3, "minutes": 6 } ]
     },
     "gainage": {
       "label": "Gainage", "short": "Gainage", "group": "Gainage",

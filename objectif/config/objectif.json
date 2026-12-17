@@ -2,7 +2,7 @@
   "_aide": "Planning dynamique. Par séance : priority (1 = principal, 2 = complémentaire, 3 = entretien), quota (séances par semaine, décimaux permis), duration (minutes, indicatif), recoveryHours (récupération minimale avant de la reproposer : moins de 12 h = refaisable le jour même ; sinon en jours entiers, 24 h = le lendemain, 48 h = dans 2 jours). indicative : true = jauge affichée dans les quotas mais jamais proposée dans le Top 3.",
   "activities": {
     "haut":      { "priority": 1, "quota": 3, "duration": 20, "recoveryHours": 24 },
-    "biceps":    { "priority": 1, "quota": 3,   "duration": 20, "recoveryHours": 24 },
+    "biceps":    { "priority": 1, "quota": 3,   "duration": 10, "recoveryHours": 24 },
     "gainage":   { "priority": 2, "quota": 2,   "duration": 20, "recoveryHours": 24 },
     "pinces":    { "priority": 2, "quota": 3,   "duration": 10, "recoveryHours": 24 },
     "doigts":    { "priority": 2, "quota": 2,   "duration": 20, "recoveryHours": 48 },
