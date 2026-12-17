@@ -79,6 +79,13 @@ async function getWeeks() {
 
 const formatLoad = v => `${Math.round(v)} u`;
 
+// Taille du graphique selon le format du widget (en points, widget 6,1")
+const CHART_SIZE = {
+  small: { width: 126, height: 96 },
+  medium: { width: 306, height: 94 },
+  large: { width: 306, height: 284 }
+};
+
 function drawBars(weeks, width, height) {
   const scale = Device.screenScale();
   const ctx = new DrawContext();
@@ -135,16 +142,12 @@ function drawBars(weeks, width, height) {
   return ctx.getImage();
 }
 
-function buildWidget(weeks) {
+function buildWidget(weeks, family) {
   const widget = new ListWidget();
   widget.backgroundColor = COLOR.bg;
   widget.setPadding(12, 16, 12, 16);
 
   const cur = weeks[weeks.length - 1];
-  const prev = weeks[weeks.length - 2];
-  const average = weeks.reduce((a, w) => a + w.volume, 0) / weeks.length;
-  const delta = prev && prev.volume > 0 ? Math.round(((cur.volume - prev.volume) / prev.volume) * 100) : null;
-
   const header = widget.addStack();
   header.centerAlignContent();
   const titleCol = header.addStack();
@@ -168,52 +171,11 @@ function buildWidget(weeks) {
   badgeText.font = Font.boldSystemFont(9);
   badgeText.textColor = COLOR.chest;
 
+  // Le graphique occupe tout l'espace sous l'en-tête
+  const size = CHART_SIZE[family] || CHART_SIZE.medium;
   widget.addSpacer(8);
-  const img = widget.addImage(drawBars(weeks, 310, 72));
-  img.imageSize = new Size(310, 72);
-  widget.addSpacer(8);
-
-  const deltaColor = delta === null ? COLOR.white : (delta < 0 ? COLOR.chest : COLOR.green);
-  const stats = [
-    { name: "Cette sem.", val: formatLoad(cur.volume), dot: COLOR.chest, valColor: COLOR.white },
-    { name: "Séances", val: `${cur.sessions}`, dot: COLOR.chest, valColor: COLOR.white },
-    { name: `Moy. ${weeks.length} sem.`, val: formatLoad(average), dot: COLOR.legs, valColor: COLOR.white },
-    { name: "vs S-1", val: delta === null ? "—" : `${delta >= 0 ? "+" : ""}${delta}%`, dot: COLOR.legs, valColor: deltaColor }
-  ];
-
-  // Grille 2 colonnes, comme le widget Répartition
-  const grid = widget.addStack();
-  grid.layoutHorizontally();
-  const col1 = grid.addStack();
-  col1.layoutVertically();
-  grid.addSpacer(24);
-  const col2 = grid.addStack();
-  col2.layoutVertically();
-
-  stats.forEach((s, idx) => {
-    const targetCol = idx % 2 === 0 ? col1 : col2;
-    if (idx >= 2) targetCol.addSpacer(7);
-
-    const row = targetCol.addStack();
-    row.layoutHorizontally();
-    row.centerAlignContent();
-
-    const dot = row.addText("●");
-    dot.font = Font.systemFont(10);
-    dot.textColor = s.dot;
-
-    row.addSpacer(6);
-
-    const name = row.addText(s.name);
-    name.font = Font.semiboldSystemFont(11);
-    name.textColor = COLOR.white;
-
-    row.addSpacer();
-
-    const v = row.addText(s.val);
-    v.font = Font.boldSystemFont(10.5);
-    v.textColor = s.valColor;
-  });
+  const img = widget.addImage(drawBars(weeks, size.width, size.height));
+  img.imageSize = new Size(size.width, size.height);
   return widget;
 }
 
@@ -221,7 +183,8 @@ async function main() {
   if (config.runsInApp) App.close();
   try {
     const weeks = await getWeeks();
-    const widget = buildWidget(weeks);
+    const family = config.runsInWidget ? (config.widgetFamily || "medium") : "medium";
+    const widget = buildWidget(weeks, family);
     widget.url = `scriptable:///run/${encodeURIComponent(Script.name())}`;
     widget.refreshAfterDate = new Date(Date.now() + 1000 * 60 * 30);
     if (config.runsInWidget) Script.setWidget(widget);
