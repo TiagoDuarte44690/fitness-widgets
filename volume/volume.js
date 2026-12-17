@@ -70,7 +70,6 @@ async function getWeeks() {
     .map(w => ({ weekNum: w.weekNum, volume: w.total, sessions: w.count, planned: w.planned }));
 }
 
-const formatValue = v => String(Math.round(v));
 const formatLoad = v => `${Math.round(v)} u`;
 
 function drawBars(weeks, width, height) {
@@ -83,11 +82,10 @@ function drawBars(weeks, width, height) {
 
   const max = Math.max(...weeks.map(w => w.volume + (w.planned || 0)), 1);
   const slot = (width * scale) / weeks.length;
-  const barW = slot * 0.6;
-  const valueH = 11 * scale;   // valeur au-dessus de la barre
-  const labelH = 11 * scale;   // étiquette S43..S50 sous la barre
+  const barW = slot * 0.82;    // barres rapprochées
+  const labelH = 11 * scale;   // étiquette S43..S51 sous la barre
   const gap = 3 * scale;
-  const chartTop = valueH + gap;
+  const chartTop = gap;
   const chartBottom = height * scale - labelH - gap;
   const maxH = chartBottom - chartTop;
 
@@ -116,12 +114,6 @@ function drawBars(weeks, width, height) {
       ctx.setFillColor(isCur ? COLOR.chest : COLOR.legs);
       ctx.addPath(path);
       ctx.fillPath();
-    }
-
-    if (w.volume > 0 || hPlan > 0) {
-      ctx.setTextColor(hPlan > 0 ? COLOR.pinkLight : COLOR.white);
-      ctx.setFont(Font.boldSystemFont(8 * scale));
-      ctx.drawTextInRect(formatValue(w.volume + (w.planned || 0)), new Rect(i * slot, yTop - gap - valueH, slot, valueH));
     }
 
     ctx.setTextColor(isCur ? COLOR.white : COLOR.muted);
@@ -174,7 +166,7 @@ function buildWidget(weeks) {
   const stats = [
     { name: "Cette sem.", val: formatLoad(cur.volume), dot: COLOR.chest, valColor: COLOR.white },
     { name: "Séances", val: `${cur.sessions}`, dot: COLOR.chest, valColor: COLOR.white },
-    { name: "Moy. 8 sem.", val: formatLoad(average), dot: COLOR.legs, valColor: COLOR.white },
+    { name: `Moy. ${weeks.length} sem.`, val: formatLoad(average), dot: COLOR.legs, valColor: COLOR.white },
     { name: "vs S-1", val: delta === null ? "—" : `${delta >= 0 ? "+" : ""}${delta}%`, dot: COLOR.legs, valColor: deltaColor }
   ];
 
