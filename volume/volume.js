@@ -152,8 +152,13 @@ function buildWidget(weeks, family) {
   widget.backgroundColor = COLOR.bg;
   widget.setPadding(12, 16, 12, 16);
 
+  // Conteneur qui reçoit tout le contenu : le toucher ne lance plus Scriptable
+  const body = widget.addStack();
+  body.layoutVertically();
+  body.setAction("", { id: "noop" });
+
   const cur = weeks[weeks.length - 1];
-  const header = widget.addStack();
+  const header = body.addStack();
   header.centerAlignContent();
   const titleCol = header.addStack();
   titleCol.layoutVertically();
@@ -180,8 +185,8 @@ function buildWidget(weeks, family) {
 
   // Le graphique occupe tout l'espace sous l'en-tête
   const size = CHART_SIZE[family] || CHART_SIZE.medium;
-  widget.addSpacer(8);
-  const img = widget.addImage(drawBars(weeks, size.width, size.height));
+  body.addSpacer(8);
+  const img = body.addImage(drawBars(weeks, size.width, size.height));
   img.imageSize = new Size(size.width, size.height);
   return widget;
 }

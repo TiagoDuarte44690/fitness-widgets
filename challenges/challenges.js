@@ -502,7 +502,11 @@ function buildActiveWidget(data) {
   w.setPadding(12, 12, 12, 12);
   w.spacing = 0;
 
-  const panel = w.addStack();
+  const body = w.addStack();
+  body.layoutVertically();
+  body.setAction("", { id: "noop" });
+
+  const panel = body.addStack();
   panel.layoutVertically();
   panel.backgroundColor = C.card;
   panel.cornerRadius = 12;
@@ -658,7 +662,11 @@ function buildSummaryWidget(data) {
   w.setPadding(12, 12, 12, 12);
   w.spacing = 0;
 
-  const panel = w.addStack();
+  const body = w.addStack();
+  body.layoutVertically();
+  body.setAction("", { id: "noop" });
+
+  const panel = body.addStack();
   panel.layoutVertically();
   panel.backgroundColor = C.card;
   panel.cornerRadius = 12;

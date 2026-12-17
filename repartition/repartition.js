@@ -162,8 +162,13 @@ function buildWidget(dataObj) {
 
   const { weekNum, groups, totalSets } = dataObj;
 
+  // Conteneur qui reçoit tout le contenu : le toucher ne lance plus Scriptable
+  const body = widget.addStack();
+  body.layoutVertically();
+  body.setAction("", { id: "noop" });
+
   // 1. Header
-  const header = widget.addStack();
+  const header = body.addStack();
   header.layoutHorizontally();
   header.centerAlignContent();
 
@@ -194,17 +199,17 @@ function buildWidget(dataObj) {
   badgeText.textColor = COLOR.chest;
   header.addSpacer(6);
 
-  widget.addSpacer(12);
+  body.addSpacer(12);
 
   // 2. Barre empilée principale
   const stackedImg = drawStackedBar(groups, totalSets, 310, 8);
-  const stackedEl = widget.addImage(stackedImg);
+  const stackedEl = body.addImage(stackedImg);
   stackedEl.imageSize = new Size(310, 8);
 
-  widget.addSpacer(14);
+  body.addSpacer(14);
 
   // 3. Grille 2 colonnes
-  const grid = widget.addStack();
+  const grid = body.addStack();
   grid.layoutHorizontally();
 
   const col1 = grid.addStack();
