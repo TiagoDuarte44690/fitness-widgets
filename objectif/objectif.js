@@ -288,6 +288,7 @@ async function main() {
     const widget = buildWidget({ E, today, states, top, family });
     widget.url = `scriptable:///run/${encodeURIComponent(Script.name())}`;
     widget.refreshAfterDate = new Date(Date.now() + 1000 * 60 * 30);
+    widget.addRefreshButton("↻ Actualiser");
     if (config.runsInWidget) Script.setWidget(widget);
     else await widget.presentLarge();
   } catch (error) {

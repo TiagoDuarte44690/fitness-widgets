@@ -738,6 +738,7 @@ async function main() {
     widget = buildError(e);
   }
 
+  widget.addRefreshButton("↻ Actualiser");
   if (config.runsInWidget) {
     Script.setWidget(widget);
   } else {
