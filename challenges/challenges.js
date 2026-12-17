@@ -421,6 +421,8 @@ function addHeader(panel, title, weekLabel) {
 
   row.addSpacer(6);
   addPill(row, weekLabel, C.muted, C.card2);
+  row.addSpacer(6);
+  row.addRefreshButton("↻");
 }
 
 function addScoreColumns(panel, challenge) {

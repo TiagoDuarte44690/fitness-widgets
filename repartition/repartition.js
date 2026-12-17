@@ -192,6 +192,8 @@ function buildWidget(dataObj) {
   const badgeText = badge.addText(`Semaine ${weekNum}`);
   badgeText.font = Font.boldSystemFont(9);
   badgeText.textColor = COLOR.chest;
+  header.addSpacer(6);
+  header.addRefreshButton("↻");
 
   widget.addSpacer(12);
 

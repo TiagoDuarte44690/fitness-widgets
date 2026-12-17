@@ -176,6 +176,8 @@ function buildWidget(weeks, family) {
   const badgeText = badge.addText(`Semaine ${cur.weekNum}`);
   badgeText.font = Font.boldSystemFont(9);
   badgeText.textColor = COLOR.chest;
+  header.addSpacer(6);
+  header.addRefreshButton("↻");
 
   // Le graphique occupe tout l'espace sous l'en-tête
   const size = CHART_SIZE[family] || CHART_SIZE.medium;

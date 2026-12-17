@@ -246,6 +246,8 @@ function buildWidget(model) {
   const badgeText = badge.addText(`${day(today)} ${month(today)}`);
   badgeText.font = Font.boldSystemFont(9.5);
   badgeText.textColor = COLOR.pinkLight;
+  header.addSpacer(6);
+  header.addRefreshButton("↻");
   widget.addSpacer(6);
 
   top.forEach((item, i) => {
