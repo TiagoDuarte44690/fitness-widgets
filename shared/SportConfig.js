@@ -69,6 +69,10 @@ module.exports = function build({ detection, objectif, volume }) {
       key: type.key, label: type.label, group: type.group, activity: type.activity,
       category: type.category ? regex(type.category, `${type.key}.category`) : undefined,
       exercise: regex(type.exercise, `${type.key}.exercise`),
+      also: type.also ? {
+        exercise: regex(type.also.exercise, `${type.key}.also.exercise`),
+        requiresTime: type.also.requiresTime === true
+      } : undefined,
       coef: number(settings.coef, `${type.key}.coef`, 0),
       fallbackMinutes: number(settings.fallbackMinutes, `${type.key}.fallbackMinutes`, 0)
     };

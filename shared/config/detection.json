@@ -1,5 +1,5 @@
 {
-  "_aide": "Règles de détection des séances dans l'export FitNotes. OBLIGATOIRE (detect) : une séance est comptée un jour donné si, pour une règle, TOUTES les exigences sont remplies : au moins 'sets' séries dont le nom d'exercice correspond à l'expression 'exercise' (regex, insensible à la casse). 'credit' : valeur de la séance (1 = complète). JOKER (bonus) : exercice en plus qui n'est jamais requis ; s'il est fait (au moins 'sets' séries) il ajoute 'minutes' à la durée de la séance, donc au volume, sans toucher aux quotas. Un exercice en x1 est réservé aux maximums : les séances demandent x2 et plus.",
+  "_aide": "Règles de détection des séances dans l'export FitNotes. OBLIGATOIRE (detect) : une séance est comptée un jour donné si, pour une règle, TOUTES les exigences sont remplies : au moins 'sets' séries dont le nom d'exercice correspond à l'expression 'exercise' (regex, insensible à la casse). 'credit' : valeur de la séance (1 = complète). JOKER (bonus) : exercice en plus qui n'est jamais requis ; s'il est fait (au moins 'sets' séries) il ajoute 'minutes' à la durée de la séance, donc au volume, sans toucher aux quotas. Un exercice en x1 est réservé aux maximums : les séances demandent x2 et plus. Activités chronométrées (timed) : une ligne correspond si sa catégorie ET son nom correspondent ; 'also' ajoute une variante hors catégorie (ici : un exercice dont le nom contient « climb » compte comme escalade s'il a un temps saisi).",
   "activities": {
     "haut": {
       "label": "Haut du corps", "short": "Haut", "group": "Musculation",
@@ -85,7 +85,8 @@
     { "key": "escalade_bloc", "label": "Escalade (bloc)", "group": "Escalade", "activity": "escalade",
       "category": "^climb", "exercise": "bloc|kilter|tension|board" },
     { "key": "escalade_voie", "label": "Escalade (voie)", "group": "Escalade", "activity": "escalade",
-      "category": "^climb", "exercise": "." },
+      "category": "^climb", "exercise": ".",
+      "also": { "exercise": "climb", "requiresTime": true } },
     { "key": "pole", "label": "Pole dance", "group": "Pole dance", "activity": "pole",
       "exercise": "pole dance" },
     { "key": "badminton", "label": "Badminton", "group": "Badminton",

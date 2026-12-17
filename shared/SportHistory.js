@@ -73,8 +73,11 @@ module.exports = function (D) {
       const taken = new Set();
       const credited = new Set();
       for (const type of cfg.timed) {
-        const matched = rows.filter((row, i) => !taken.has(i) &&
-          (!type.category || type.category.test(row.category)) && type.exercise.test(row.exercise));
+        const matched = rows.filter((row, i) => !taken.has(i) && (
+          ((!type.category || type.category.test(row.category)) && type.exercise.test(row.exercise)) ||
+          // Variante : exercice dont le nom correspond, hors catégorie, si un temps est saisi
+          (type.also && type.also.exercise.test(row.exercise) && (!type.also.requiresTime || row.minutes > 0))
+        ));
         if (!matched.length) continue;
         rows.forEach((row, i) => { if (matched.includes(row)) taken.add(i); });
         const recorded = matched.reduce((sum, row) => sum + row.minutes, 0);
