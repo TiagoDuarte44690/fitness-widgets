@@ -39,6 +39,7 @@ module.exports = function build({ detection, objectif, volume }) {
       tracked,
       priority: plan.priority,
       indicative: plan.indicative === true,
+      showMinutes: plan.showMinutes !== false,
       quota: number(plan.quota, `${key}.quota`, 0.01),
       duration: number(plan.duration, tracked ? `${key}.duration` : `${key}.duration (volume.json)`, 1),
       recoveryHours: number(plan.recoveryHours, `${key}.recoveryHours`, 0),

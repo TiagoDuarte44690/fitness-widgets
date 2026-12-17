@@ -24,6 +24,8 @@ module.exports = function (D) {
     const elapsed = D.dayIndex(today) + 1;
     return Object.entries(cfg.activities).filter(([, activity]) => activity.tracked !== false).map(([key, activity]) => {
       const done = creditIn(sessions, key, monday, sunday);
+      const weekSessions = sessions.filter(s => owner(s) === key && s.date >= monday && s.date <= sunday);
+      const minutes = weekSessions.reduce((sum, s) => sum + s.minutes, 0);
       const remaining = Math.max(activity.quota - done, 0);
       const expected = activity.quota * elapsed / 7;
       return {
@@ -31,6 +33,8 @@ module.exports = function (D) {
         indicative: activity.indicative === true,
         quota: activity.quota, duration: activity.duration,
         done, remaining, ratio: done / activity.quota,
+        minutes, minutesEstimated: weekSessions.some(s => s.estimated),
+        showMinutes: activity.showMinutes !== false,
         expected, lag: expected - done,
         daysLeft: 7 - D.dayIndex(today),
         lastDate: lastDate(sessions, key)

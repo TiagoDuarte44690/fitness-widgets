@@ -87,6 +87,13 @@ const TILE_BAR_W = TILE_W - 14;
 
 const fmt = n => Number.isInteger(n) ? String(n) : (Math.round(n * 10) / 10).toFixed(1).replace(".", ",");
 
+// 45 -> « 45 min », 135 -> « 2h15 »
+function formatMinutes(minutes) {
+  const total = Math.round(minutes);
+  if (total < 60) return `${total} min`;
+  return `${Math.floor(total / 60)}h${String(total % 60).padStart(2, "0")}`;
+}
+
 function roundedBar(ctx, x, y, w, h, color) {
   const path = new Path();
   path.addRoundedRect(new Rect(x, y, w, h), Math.min(h / 2, w / 2), Math.min(h / 2, w / 2));
@@ -173,6 +180,14 @@ function addQuotaTile(col, s) {
   name.textColor = COLOR.white;
   name.lineLimit = 1;
   top.addSpacer();
+  // Temps fait cette semaine, discret (« ~ » = durée estimée faute de temps saisi dans FitNotes)
+  if (s.showMinutes && s.minutes > 0) {
+    const time = top.addText(`${s.minutesEstimated ? "~" : ""}${formatMinutes(s.minutes)}`);
+    time.font = Font.systemFont(8);
+    time.textColor = COLOR.muted;
+    time.lineLimit = 1;
+    top.addSpacer(5);
+  }
   const val = top.addText(`${fmt(s.done)}/${fmt(s.quota)}`);
   val.font = Font.boldSystemFont(10.5);
   val.textColor = color;
