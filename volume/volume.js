@@ -67,7 +67,13 @@ async function getWeeks() {
   const today = D.isoOf(new Date());
   const table = await data.load(source.bookmark);
   const { sessions, planned } = history(D).build(table, cfg, today);
-  return load(D).weekly(cfg, sessions, today, cfg.load.weeksShown, planned)
+  // Nombre de mois affiché (volume/config/volume.json > load.monthsShown), converti en semaines
+  const months = cfg.load.monthsShown;
+  if (typeof months !== "number" || !(months >= 1)) {
+    throw new Error("Valeur invalide (load.monthsShown) dans volume/config/volume.json : " + JSON.stringify(months));
+  }
+  const weeksShown = Math.round(months * 52 / 12);
+  return load(D).weekly(cfg, sessions, today, weeksShown, planned)
     .map(w => ({ weekNum: w.weekNum, monday: w.monday, volume: w.total, sessions: w.count, planned: w.planned }));
 }
 

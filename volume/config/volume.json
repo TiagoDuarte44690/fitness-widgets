@@ -16,5 +16,8 @@
     "badminton":     { "coef": 1.5,   "fallbackMinutes": 90 }
   },
   "groups": ["Musculation", "Gainage", "Souplesse", "Escalade", "Pole dance", "Badminton"],
-  "load": { "weeksShown": 26, "acuteDays": 7, "chronicDays": 28 }
+  "load": {
+    "_aide": "monthsShown : nombre de mois affichés dans le graphique (converti en semaines). acuteDays / chronicDays : fenêtres de la charge récente et habituelle.",
+    "monthsShown": 4, "acuteDays": 7, "chronicDays": 28
+  }
 }
