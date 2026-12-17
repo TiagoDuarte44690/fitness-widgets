@@ -38,7 +38,7 @@ module.exports = function (D) {
       stats.rows++;
       const date = row[iDate];
       if (!D.isValid(date)) { stats.invalid++; continue; }
-      if (date > today) { stats.future++; continue; }
+      if (date > today) stats.future++;
       if (iWarmup >= 0 && ["1", "true"].includes(String(row[iWarmup]).toLowerCase())) { stats.warmups++; continue; }
       if (!byDay.has(date)) byDay.set(date, []);
       byDay.get(date).push({
@@ -48,13 +48,13 @@ module.exports = function (D) {
       });
     }
 
-    const sessions = [];
+    const all = [];
     for (const [date, rows] of [...byDay].sort((a, b) => a[0].localeCompare(b[0]))) {
       for (const [key, activity] of Object.entries(cfg.activities)) {
         const credit = creditFor(activity, rows);
         if (credit > 0) {
           const minutes = activity.duration * credit;
-          sessions.push({
+          all.push({
             date, key, kind: "strength", credit, minutes, estimated: false,
             group: activity.group, load: minutes * activity.coef
           });
@@ -68,13 +68,19 @@ module.exports = function (D) {
         rows.forEach((row, i) => { if (matched.includes(row)) taken.add(i); });
         const recorded = matched.reduce((sum, row) => sum + row.minutes, 0);
         const minutes = recorded > 0 ? recorded : type.fallbackMinutes;
-        sessions.push({
+        all.push({
           date, key: type.key, kind: "timed", credit: 1, minutes, estimated: recorded <= 0,
           group: type.group, load: minutes * type.coef
         });
       }
     }
-    return { sessions, stats };
+    // Les séances notées après aujourd'hui sont des séances planifiées : elles ne comptent ni dans
+    // les quotas, ni dans la récupération, ni dans la charge réalisée.
+    return {
+      sessions: all.filter(s => s.date <= today),
+      planned: all.filter(s => s.date > today),
+      stats
+    };
   }
 
   return { build, parseMinutes };

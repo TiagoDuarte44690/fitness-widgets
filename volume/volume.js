@@ -43,6 +43,8 @@ const COLOR = {
   muted: new Color("#988FB2"),
   border: new Color("#2D2345"),
   chest: new Color("#FF007F"),
+  chestLight: new Color("#FF007F", 0.35),
+  pinkLight: new Color("#FF66C4"),
   legs: new Color("#A355FF"),
   green: new Color("#2EE59D")
 };
@@ -63,9 +65,9 @@ async function getWeeks() {
   const cfg = build({ detection, objectif, volume });
   const today = D.isoOf(new Date());
   const table = await data.load(source.bookmark);
-  const { sessions } = history(D).build(table, cfg, today);
-  return load(D).weekly(cfg, sessions, today, cfg.load.weeksShown)
-    .map(w => ({ weekNum: w.weekNum, volume: w.total, sessions: w.count }));
+  const { sessions, planned } = history(D).build(table, cfg, today);
+  return load(D).weekly(cfg, sessions, today, cfg.load.weeksShown, planned)
+    .map(w => ({ weekNum: w.weekNum, volume: w.total, sessions: w.count, planned: w.planned }));
 }
 
 const formatValue = v => String(Math.round(v));
@@ -79,7 +81,7 @@ function drawBars(weeks, width, height) {
   ctx.respectScreenScale = false;
   ctx.setTextAlignedCenter();
 
-  const max = Math.max(...weeks.map(w => w.volume), 1);
+  const max = Math.max(...weeks.map(w => w.volume + (w.planned || 0)), 1);
   const slot = (width * scale) / weeks.length;
   const barW = slot * 0.6;
   const valueH = 11 * scale;   // valeur au-dessus de la barre
@@ -92,8 +94,20 @@ function drawBars(weeks, width, height) {
   weeks.forEach((w, i) => {
     const isCur = i === weeks.length - 1;
     const h = Math.max((w.volume / max) * maxH, w.volume > 0 ? 2 * scale : 0);
+    // Séances planifiées (notées après aujourd'hui) : barre plus claire au-dessus de la charge réalisée
+    const hPlan = w.planned > 0 ? Math.max((w.planned / max) * maxH, 2 * scale) : 0;
     const x = i * slot + (slot - barW) / 2;
     const y = chartBottom - h;
+    const yTop = y - hPlan;
+
+    if (hPlan > 0) {
+      const radius = Math.min(3 * scale, (h + hPlan) / 2, barW / 2);
+      const path = new Path();
+      path.addRoundedRect(new Rect(x, yTop, barW, h + hPlan), radius, radius);
+      ctx.setFillColor(COLOR.chestLight);
+      ctx.addPath(path);
+      ctx.fillPath();
+    }
 
     if (h > 0) {
       const radius = Math.min(3 * scale, h / 2, barW / 2);
@@ -104,10 +118,10 @@ function drawBars(weeks, width, height) {
       ctx.fillPath();
     }
 
-    if (w.volume > 0) {
-      ctx.setTextColor(COLOR.white);
+    if (w.volume > 0 || hPlan > 0) {
+      ctx.setTextColor(hPlan > 0 ? COLOR.pinkLight : COLOR.white);
       ctx.setFont(Font.boldSystemFont(8 * scale));
-      ctx.drawTextInRect(formatValue(w.volume), new Rect(i * slot, y - gap - valueH, slot, valueH));
+      ctx.drawTextInRect(formatValue(w.volume + (w.planned || 0)), new Rect(i * slot, yTop - gap - valueH, slot, valueH));
     }
 
     ctx.setTextColor(isCur ? COLOR.white : COLOR.muted);
@@ -136,7 +150,8 @@ function buildWidget(weeks) {
   title.font = Font.boldSystemFont(14);
   title.textColor = COLOR.white;
   titleCol.addSpacer(2);
-  const sub = titleCol.addText(`${formatLoad(cur.volume)} cette semaine`);
+  const projected = cur.planned > 0 ? ` · ${formatLoad(cur.volume + cur.planned)} prévus` : "";
+  const sub = titleCol.addText(`${formatLoad(cur.volume)} cette semaine${projected}`);
   sub.font = Font.semiboldSystemFont(9.5);
   sub.textColor = COLOR.muted;
   header.addSpacer();
