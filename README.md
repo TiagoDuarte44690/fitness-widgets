@@ -1,0 +1,32 @@
+# fitness-widgets
+
+Widgets Scriptable (iPhone) pour le suivi sportif à partir de l'export Excel de FitNotes.
+Chaque widget est lancé par un mini-script (`loader/Loader.js`) qui télécharge ce dépôt à chaque
+exécution : on modifie ici, les widgets se mettent à jour seuls (hors ligne, la dernière copie est utilisée).
+
+## Structure
+
+| Dossier | Contenu | Réglages éditables |
+|---|---|---|
+| `objectif/` | Top 3 des séances recommandées + quotas de la semaine | `config/objectif.json` : priorités, quotas, durées, récupération, classement |
+| `volume/` | Volume d'entraînement par semaine (charge = durée × coefficient) | `config/volume.json` : coefficients d'intensité, durées par défaut, semaines affichées |
+| `repartition/` | Répartition des séries par groupe musculaire | `config/repartition.json` : catégories, libellés, couleurs |
+| `challenges/` | Challenges hebdomadaires (tractions, dips, pompes) | `config/challenges.json` : progression visée, exercices |
+| `shared/` | Lecture de l'export FitNotes et moteurs de calcul (quotas, récupération, recommandation, charge) | `config/detection.json` : reconnaissance des séances ; `config/source.json` : nom du signet Scriptable |
+
+Les fichiers JSON contiennent un champ `_aide` qui explique leurs paramètres. Une erreur de JSON ou une
+valeur invalide s'affiche directement dans le widget concerné.
+
+## Installation sur l'iPhone
+
+1. Scriptable > Réglages > Signets de fichiers : créer le signet `Data` (ou le nom de `shared/config/source.json`)
+   vers le dossier qui contient l'export `Data.xlsx`.
+2. Créer un script par widget avec le contenu de `loader/Loader.js` en changeant la ligne `SCRIPT`.
+
+## Moteurs (shared/)
+
+- `FitNotesData.js` : lecture de `Data.xlsx` (ou CSV `FitNotes-*`) avec cache local.
+- `SportHistory.js` : séances réalisées déduites de l'export (aucun doublon possible, dates futures ignorées).
+- `SportQuotas.js`, `SportRecovery.js`, `SportRecommend.js` : quotas fractionnaires, récupération par séance, classement.
+- `SportLoad.js` : charge hebdomadaire, charge aiguë (7 j) et chronique (28 j ramenée à 7 j).
+- `SportConfig.js` : assemble et valide les JSON.

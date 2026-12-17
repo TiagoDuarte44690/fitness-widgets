@@ -1,0 +1,68 @@
+// Assemble la configuration des moteurs à partir des fichiers JSON éditables :
+//   shared/config/detection.json   règles de détection des séances dans FitNotes
+//   objectif/config/objectif.json  priorités, quotas, durées, récupération, classement
+//   volume/config/volume.json      coefficients d'intensité, charge, disciplines
+// Toute valeur invalide est signalée par une erreur explicite (affichée dans le widget).
+
+module.exports = function build({ detection, objectif, volume }) {
+  const regex = (source, where) => {
+    try {
+      return new RegExp(source, "i");
+    } catch (error) {
+      throw new Error(`Expression invalide (${where}) : ${source}`);
+    }
+  };
+  const number = (value, where, min) => {
+    if (typeof value !== "number" || !(value >= min)) {
+      throw new Error(`Valeur invalide (${where}) : ${JSON.stringify(value)}`);
+    }
+    return value;
+  };
+
+  const activities = {};
+  for (const [key, base] of Object.entries(detection.activities)) {
+    const plan = objectif.activities[key];
+    const intensity = volume.activities[key];
+    if (!plan) throw new Error(`Séance « ${key} » absente de objectif/config/objectif.json`);
+    if (!intensity) throw new Error(`Séance « ${key} » absente de volume/config/volume.json`);
+    if (!(String(plan.priority) in objectif.priorityWeights)) {
+      throw new Error(`Priorité invalide (${key}.priority) : ${plan.priority}`);
+    }
+    activities[key] = {
+      ...base,
+      priority: plan.priority,
+      quota: number(plan.quota, `${key}.quota`, 0.01),
+      duration: number(plan.duration, `${key}.duration`, 1),
+      recoveryHours: number(plan.recoveryHours, `${key}.recoveryHours`, 0),
+      coef: number(intensity.coef, `${key}.coef`, 0),
+      detect: base.detect.map(rule => ({
+        credit: number(rule.credit, `${key}.detect.credit`, 0.01),
+        all: rule.all.map(req => ({
+          exercise: regex(req.exercise, `${key}.detect`),
+          sets: number(req.sets, `${key}.detect.sets`, 1)
+        }))
+      }))
+    };
+  }
+
+  const timed = detection.timed.map(type => {
+    const settings = volume.timed[type.key];
+    if (!settings) throw new Error(`Activité « ${type.key} » absente de volume/config/volume.json`);
+    return {
+      key: type.key, label: type.label, group: type.group,
+      category: type.category ? regex(type.category, `${type.key}.category`) : undefined,
+      exercise: regex(type.exercise, `${type.key}.exercise`),
+      coef: number(settings.coef, `${type.key}.coef`, 0),
+      fallbackMinutes: number(settings.fallbackMinutes, `${type.key}.fallbackMinutes`, 0)
+    };
+  });
+
+  return {
+    priorityWeights: objectif.priorityWeights,
+    activities,
+    timed,
+    groups: volume.groups,
+    recommend: objectif.recommend,
+    load: volume.load
+  };
+};

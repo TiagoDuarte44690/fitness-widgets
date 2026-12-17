@@ -1,0 +1,76 @@
+{
+  "_aide": "Règles de détection des séances dans l'export FitNotes. Une séance est comptée un jour donné si, pour une règle, TOUTES les exigences sont remplies : au moins 'sets' séries dont le nom d'exercice correspond à l'expression 'exercise' (regex, insensible à la casse). 'credit' : valeur de la séance (1 = complète, 0.5 = demi-séance). On prend la meilleure règle atteinte.",
+  "activities": {
+    "haut": {
+      "label": "Haut du corps", "short": "Haut", "group": "Musculation",
+      "detect": [
+        { "credit": 1, "all": [
+          { "exercise": "^pull-?up( x\\d+)?$", "sets": 2 },
+          { "exercise": "^dips?( x\\d+)?$", "sets": 2 },
+          { "exercise": "^push-?up normal", "sets": 1 },
+          { "exercise": "^push-?up large", "sets": 1 } ] },
+        { "credit": 1, "all": [ { "exercise": "^muscle-?up", "sets": 4 } ] },
+        { "credit": 0.5, "all": [
+          { "exercise": "^pull-?up( x\\d+)?$", "sets": 1 },
+          { "exercise": "^dips?( x\\d+)?$", "sets": 1 },
+          { "exercise": "^push-?up", "sets": 1 } ] }
+      ]
+    },
+    "biceps": {
+      "label": "Biceps", "short": "Biceps", "group": "Musculation",
+      "detect": [
+        { "credit": 1, "all": [
+          { "exercise": "^curl biceps l", "sets": 4 },
+          { "exercise": "^curl biceps r", "sets": 4 },
+          { "exercise": "^pull-?up biceps", "sets": 3 } ] }
+      ]
+    },
+    "gainage": {
+      "label": "Gainage", "short": "Gainage", "group": "Gainage",
+      "detect": [ { "credit": 1, "all": [ { "exercise": "^chris heria abs training", "sets": 1 } ] } ]
+    },
+    "pinces": {
+      "label": "Avant-bras (pinces)", "short": "Pinces", "group": "Musculation",
+      "detect": [
+        { "credit": 1, "all": [
+          { "exercise": "^pinch l", "sets": 6 },
+          { "exercise": "^pinch r", "sets": 6 } ] }
+      ]
+    },
+    "doigts": {
+      "label": "Force des doigts", "short": "Doigts", "group": "Musculation",
+      "detect": [
+        { "credit": 1, "all": [ { "exercise": "(doigts?|finger|hangboard|campus)", "sets": 3 } ] }
+      ]
+    },
+    "souplesse": {
+      "label": "Souplesse", "short": "Souplesse", "group": "Souplesse",
+      "detect": [
+        { "credit": 1, "all": [
+          { "exercise": "^straddle debout mur", "sets": 4 },
+          { "exercise": "^pike actif sol", "sets": 4 },
+          { "exercise": "^straddle assis centre", "sets": 4 } ] }
+      ]
+    },
+    "jambes": {
+      "label": "Jambes", "short": "Jambes", "group": "Musculation",
+      "detect": [
+        { "credit": 1, "all": [
+          { "exercise": "^pistol squat l", "sets": 4 },
+          { "exercise": "^pistol squat r", "sets": 4 } ] },
+        { "credit": 1, "all": [
+          { "exercise": "^squat", "sets": 4 },
+          { "exercise": "^ischio", "sets": 4 },
+          { "exercise": "^fentes alteres", "sets": 4 } ] }
+      ]
+    }
+  },
+  "timed": [
+    { "key": "escalade_bloc", "label": "Escalade (bloc)", "group": "Escalade",
+      "category": "^climb", "exercise": "bloc|kilter|tension|board" },
+    { "key": "escalade_voie", "label": "Escalade (voie)", "group": "Escalade",
+      "category": "^climb", "exercise": "." },
+    { "key": "pole", "label": "Pole dance", "group": "Pole dance",
+      "exercise": "pole dance" }
+  ]
+}

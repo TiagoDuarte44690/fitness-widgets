@@ -1,0 +1,81 @@
+// MOTEUR DE DONNEES : transforme l'export FitNotes en séances réalisées.
+// L'historique est entièrement recalculé depuis l'export : une même séance
+// ne peut pas être comptée deux fois, quel que soit le nombre d'imports.
+
+module.exports = function (D) {
+  // "h:mm:ss" ou "mm:ss" (format produit par FitNotesData) -> minutes
+  function parseMinutes(time) {
+    const parts = String(time || "").split(":").map(Number);
+    if (!parts.length || parts.some(Number.isNaN)) return 0;
+    if (parts.length === 3) return parts[0] * 60 + parts[1] + parts[2] / 60;
+    if (parts.length === 2) return parts[0] + parts[1] / 60;
+    return 0;
+  }
+
+  function creditFor(activity, rows) {
+    let best = 0;
+    for (const rule of activity.detect) {
+      const ok = rule.all.every(req =>
+        rows.filter(row => req.exercise.test(row.exercise)).length >= req.sets
+      );
+      if (ok && rule.credit > best) best = rule.credit;
+    }
+    return best;
+  }
+
+  // table = { headers, rows } ; today = "YYYY-MM-DD" (les dates futures sont ignorées)
+  function build(table, cfg, today) {
+    const col = name => table.headers.indexOf(name);
+    const iDate = col("Date"), iExercise = col("Exercise"), iCategory = col("Category");
+    const iTime = col("Time"), iWarmup = col("Is Warmup");
+    if (iDate < 0 || iExercise < 0 || iCategory < 0) {
+      throw new Error("Colonnes FitNotes manquantes : Date, Exercise, Category.");
+    }
+
+    const byDay = new Map();
+    const stats = { rows: 0, invalid: 0, future: 0, warmups: 0 };
+    for (const row of table.rows) {
+      stats.rows++;
+      const date = row[iDate];
+      if (!D.isValid(date)) { stats.invalid++; continue; }
+      if (date > today) { stats.future++; continue; }
+      if (iWarmup >= 0 && ["1", "true"].includes(String(row[iWarmup]).toLowerCase())) { stats.warmups++; continue; }
+      if (!byDay.has(date)) byDay.set(date, []);
+      byDay.get(date).push({
+        exercise: String(row[iExercise] || "").trim(),
+        category: String(row[iCategory] || "").trim(),
+        minutes: iTime >= 0 ? parseMinutes(row[iTime]) : 0
+      });
+    }
+
+    const sessions = [];
+    for (const [date, rows] of [...byDay].sort((a, b) => a[0].localeCompare(b[0]))) {
+      for (const [key, activity] of Object.entries(cfg.activities)) {
+        const credit = creditFor(activity, rows);
+        if (credit > 0) {
+          const minutes = activity.duration * credit;
+          sessions.push({
+            date, key, kind: "strength", credit, minutes, estimated: false,
+            group: activity.group, load: minutes * activity.coef
+          });
+        }
+      }
+      const taken = new Set();
+      for (const type of cfg.timed) {
+        const matched = rows.filter((row, i) => !taken.has(i) &&
+          (!type.category || type.category.test(row.category)) && type.exercise.test(row.exercise));
+        if (!matched.length) continue;
+        rows.forEach((row, i) => { if (matched.includes(row)) taken.add(i); });
+        const recorded = matched.reduce((sum, row) => sum + row.minutes, 0);
+        const minutes = recorded > 0 ? recorded : type.fallbackMinutes;
+        sessions.push({
+          date, key: type.key, kind: "timed", credit: 1, minutes, estimated: recorded <= 0,
+          group: type.group, load: minutes * type.coef
+        });
+      }
+    }
+    return { sessions, stats };
+  }
+
+  return { build, parseMinutes };
+};
