@@ -16,5 +16,5 @@
     "badminton":     { "coef": 1.5,   "fallbackMinutes": 90 }
   },
   "groups": ["Musculation", "Gainage", "Souplesse", "Escalade", "Pole dance", "Badminton"],
-  "load": { "weeksShown": 9, "acuteDays": 7, "chronicDays": 28 }
+  "load": { "weeksShown": 26, "acuteDays": 7, "chronicDays": 28 }
 }

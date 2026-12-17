@@ -5,6 +5,7 @@
 // ============================================================
 
 const RAW_BASE = "https://raw.githubusercontent.com/TiagoDuarte44690/fitness-widgets/main/";
+const MONTHS = ["JAN", "FÉV", "MAR", "AVR", "MAI", "JUN", "JUL", "AOÛ", "SEP", "OCT", "NOV", "DÉC"];
 
 // Télécharge un fichier du dépôt ; hors ligne, la dernière copie valide est utilisée
 async function fetchRepo(path, check) {
@@ -67,7 +68,7 @@ async function getWeeks() {
   const table = await data.load(source.bookmark);
   const { sessions, planned } = history(D).build(table, cfg, today);
   return load(D).weekly(cfg, sessions, today, cfg.load.weeksShown, planned)
-    .map(w => ({ weekNum: w.weekNum, volume: w.total, sessions: w.count, planned: w.planned }));
+    .map(w => ({ weekNum: w.weekNum, monday: w.monday, volume: w.total, sessions: w.count, planned: w.planned }));
 }
 
 const formatLoad = v => `${Math.round(v)} u`;
@@ -83,7 +84,7 @@ function drawBars(weeks, width, height) {
   const max = Math.max(...weeks.map(w => w.volume + (w.planned || 0)), 1);
   const slot = (width * scale) / weeks.length;
   const barW = slot * 0.82;    // barres rapprochées
-  const labelH = 11 * scale;   // étiquette S43..S51 sous la barre
+  const labelH = 11 * scale;   // étiquettes de mois sous les barres
   const gap = 3 * scale;
   const chartTop = gap;
   const chartBottom = height * scale - labelH - gap;
@@ -118,8 +119,12 @@ function drawBars(weeks, width, height) {
 
     ctx.setTextColor(isCur ? COLOR.white : COLOR.muted);
     ctx.setFont(Font.semiboldSystemFont(8 * scale));
-    const label = `S${String(w.weekNum).padStart(2, "0")}`;
-    ctx.drawTextInRect(label, new Rect(i * slot, chartBottom + gap, slot, labelH));
+    // Étiquette de mois sous la première barre de chaque mois ; la semaine en cours reste en blanc
+    const month = Number(w.monday.slice(5, 7)) - 1;
+    const newMonth = i === 0 || month !== Number(weeks[i - 1].monday.slice(5, 7)) - 1;
+    if (newMonth) {
+      ctx.drawTextInRect(MONTHS[month], new Rect(Math.max(i * slot - slot / 2, 0), chartBottom + gap, slot * 2, labelH));
+    }
   });
   return ctx.getImage();
 }
