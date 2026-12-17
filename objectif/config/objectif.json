@@ -11,8 +11,9 @@
   },
   "priorityWeights": { "1": 3, "2": 2, "3": 1 },
   "recommend": {
-    "_aide": "top : nombre de séances proposées. floor : part du score due à la seule priorité (plus haut = le retard compte moins). doneFactor : multiplicateur quand le quota est atteint. need : poids du reste à faire, du retard sur le rythme et de l'échéance de fin de semaine.",
+    "_aide": "top : nombre de séances proposées. strictPriority : true = la priorité 1 passe toujours avant la 2, puis la 2 avant la 3 (parmi les séances réalisables et non terminées) ; false = classement par score mélangé. floor, need : réglages du score qui départage les séances de même priorité (ou toutes si strictPriority est false). doneFactor : multiplicateur quand le quota est atteint.",
     "top": 3,
+    "strictPriority": true,
     "floor": 0.35,
     "doneFactor": 0.15,
     "need": { "remaining": 0.5, "lag": 0.25, "deadline": 0.25 }

@@ -4,6 +4,8 @@
 //   priorité     -> passe-t-elle avant une autre ?       (poids de priorité)
 // Les séances réalisables et non terminées passent d'abord ; les séances en
 // récupération suivent avec leur délai ; les quotas atteints ferment le classement.
+// Avec recommend.strictPriority, la priorité 1 passe toujours avant la 2, etc.
+// (le score départage ensuite les séances de même priorité).
 
 module.exports = function () {
   const clamp01 = v => Math.min(Math.max(v, 0), 1);
@@ -23,7 +25,9 @@ module.exports = function () {
       const tier = complete ? 2 : recovery.available ? 0 : 1;
       return { ...s, score, complete, recovery, tier };
     });
-    items.sort((a, b) => a.tier - b.tier || b.score - a.score || a.priority - b.priority || a.key.localeCompare(b.key));
+    const strict = r.strictPriority === true;
+    items.sort((a, b) => a.tier - b.tier || (strict ? a.priority - b.priority : 0) ||
+      b.score - a.score || a.priority - b.priority || a.key.localeCompare(b.key));
     return { ranking: items, top: items.slice(0, r.top) };
   }
 
