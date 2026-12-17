@@ -7,6 +7,9 @@
 const RAW_BASE = "https://raw.githubusercontent.com/TiagoDuarte44690/fitness-widgets/main/";
 const MONTHS = ["JAN", "FÉV", "MAR", "AVR", "MAI", "JUN", "JUL", "AOÛ", "SEP", "OCT", "NOV", "DÉC"];
 
+// Fichiers servis depuis la copie locale faute de réseau ou de réponse valide (réglages peut-être anciens)
+const STALE = [];
+
 // Télécharge un fichier du dépôt ; hors ligne, la dernière copie valide est utilisée
 async function fetchRepo(path, check) {
   const local = FileManager.local();
@@ -18,6 +21,8 @@ async function fetchRepo(path, check) {
     if (request.response.statusCode !== 200) throw new Error("HTTP " + request.response.statusCode + " : " + path);
   } catch (error) {
     if (!local.fileExists(cache)) throw error;
+    STALE.push(path + " (" + (error.message || error) + ")");
+    console.warn("Copie locale utilisée : " + STALE[STALE.length - 1]);
     return local.readString(cache);
   }
   if (check) check(text);
@@ -67,8 +72,9 @@ async function getWeeks() {
   const today = D.isoOf(new Date());
   const table = await data.load(source.bookmark);
   const { sessions, planned } = history(D).build(table, cfg, today);
-  // Nombre de mois affiché (volume/config/volume.json > load.monthsShown), converti en semaines
-  const months = cfg.load.monthsShown;
+  // Nombre de mois affiché (volume/config/volume.json > load.monthsShown), converti en semaines.
+  // Absent (ancienne copie du fichier) : 4 mois par défaut.
+  const months = cfg.load.monthsShown === undefined ? 4 : cfg.load.monthsShown;
   if (typeof months !== "number" || !(months >= 1)) {
     throw new Error("Valeur invalide (load.monthsShown) dans volume/config/volume.json : " + JSON.stringify(months));
   }
@@ -157,7 +163,8 @@ function buildWidget(weeks, family) {
   title.textColor = COLOR.white;
   titleCol.addSpacer(2);
   const projected = cur.planned > 0 ? ` · ${formatLoad(cur.volume + cur.planned)} prévus` : "";
-  const sub = titleCol.addText(`${formatLoad(cur.volume)} cette semaine${projected}`);
+  const offline = STALE.length ? " · copie locale" : "";
+  const sub = titleCol.addText(`${formatLoad(cur.volume)} cette semaine${projected}${offline}`);
   sub.font = Font.semiboldSystemFont(9.5);
   sub.textColor = COLOR.muted;
   header.addSpacer();

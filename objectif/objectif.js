@@ -7,6 +7,9 @@
 const RAW_BASE = "https://raw.githubusercontent.com/TiagoDuarte44690/fitness-widgets/main/";
 const MONTHS = ["JAN", "FÉV", "MAR", "AVR", "MAI", "JUN", "JUL", "AOÛ", "SEP", "OCT", "NOV", "DÉC"];
 
+// Fichiers servis depuis la copie locale faute de réseau ou de réponse valide (réglages peut-être anciens)
+const STALE = [];
+
 // Télécharge un fichier du dépôt ; hors ligne, la dernière copie valide est utilisée
 async function fetchRepo(path, check) {
   const local = FileManager.local();
@@ -18,6 +21,8 @@ async function fetchRepo(path, check) {
     if (request.response.statusCode !== 200) throw new Error("HTTP " + request.response.statusCode + " : " + path);
   } catch (error) {
     if (!local.fileExists(cache)) throw error;
+    STALE.push(path + " (" + (error.message || error) + ")");
+    console.warn("Copie locale utilisée : " + STALE[STALE.length - 1]);
     return local.readString(cache);
   }
   if (check) check(text);
@@ -215,7 +220,7 @@ function buildWidget(model) {
   const title = titleCol.addText("Objectif semaine");
   title.font = Font.boldSystemFont(14);
   title.textColor = COLOR.white;
-  const sub = titleCol.addText(`S${E.D.isoWeek(today)} · ${range}`);
+  const sub = titleCol.addText(`S${E.D.isoWeek(today)} · ${range}${STALE.length ? " · copie locale" : ""}`);
   sub.font = Font.semiboldSystemFont(9);
   sub.textColor = COLOR.muted;
   header.addSpacer();
