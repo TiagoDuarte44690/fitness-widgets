@@ -63,14 +63,21 @@
           { "exercise": "^ischio", "sets": 4 },
           { "exercise": "^fentes alteres", "sets": 4 } ] }
       ]
+    },
+    "escalade": {
+      "_aide": "Séance déduite des activités chronométrées (section timed ci-dessous) : aucune règle de détection ici.",
+      "label": "Escalade", "short": "Escalade", "group": "Escalade", "detect": []
+    },
+    "pole": {
+      "label": "Pole dance", "short": "Pole", "group": "Pole dance", "detect": []
     }
   },
   "timed": [
-    { "key": "escalade_bloc", "label": "Escalade (bloc)", "group": "Escalade",
+    { "key": "escalade_bloc", "label": "Escalade (bloc)", "group": "Escalade", "activity": "escalade",
       "category": "^climb", "exercise": "bloc|kilter|tension|board" },
-    { "key": "escalade_voie", "label": "Escalade (voie)", "group": "Escalade",
+    { "key": "escalade_voie", "label": "Escalade (voie)", "group": "Escalade", "activity": "escalade",
       "category": "^climb", "exercise": "." },
-    { "key": "pole", "label": "Pole dance", "group": "Pole dance",
+    { "key": "pole", "label": "Pole dance", "group": "Pole dance", "activity": "pole",
       "exercise": "pole dance" },
     { "key": "badminton", "label": "Badminton", "group": "Badminton",
       "exercise": "badminton" }

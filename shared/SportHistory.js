@@ -61,6 +61,7 @@ module.exports = function (D) {
         }
       }
       const taken = new Set();
+      const credited = new Set();
       for (const type of cfg.timed) {
         const matched = rows.filter((row, i) => !taken.has(i) &&
           (!type.category || type.category.test(row.category)) && type.exercise.test(row.exercise));
@@ -68,9 +69,12 @@ module.exports = function (D) {
         rows.forEach((row, i) => { if (matched.includes(row)) taken.add(i); });
         const recorded = matched.reduce((sum, row) => sum + row.minutes, 0);
         const minutes = recorded > 0 ? recorded : type.fallbackMinutes;
+        // Une journée d'escalade (bloc + voie) compte pour une seule séance de quota
+        const credit = type.activity && !credited.has(type.activity) ? 1 : 0;
+        if (type.activity) credited.add(type.activity);
         all.push({
-          date, key: type.key, kind: "timed", credit: 1, minutes, estimated: recorded <= 0,
-          group: type.group, load: minutes * type.coef
+          date, key: type.key, activity: type.activity, kind: "timed", credit, minutes,
+          estimated: recorded <= 0, group: type.group, load: minutes * type.coef
         });
       }
     }

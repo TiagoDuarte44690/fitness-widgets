@@ -7,7 +7,9 @@
     "pinces":    { "priority": 2, "quota": 3,   "duration": 10, "recoveryHours": 24 },
     "doigts":    { "priority": 2, "quota": 2,   "duration": 20, "recoveryHours": 48 },
     "souplesse": { "priority": 3, "quota": 2,   "duration": 15, "recoveryHours": 8 },
-    "jambes":    { "priority": 3, "quota": 1,   "duration": 15, "recoveryHours": 48 }
+    "jambes":    { "priority": 3, "quota": 1,   "duration": 15, "recoveryHours": 48 },
+    "escalade":  { "priority": 2, "quota": 3,   "duration": 120, "recoveryHours": 24 },
+    "pole":      { "priority": 3, "quota": 1,   "duration": 70, "recoveryHours": 48 }
   },
   "priorityWeights": { "1": 3, "2": 2, "3": 1 },
   "recommend": {

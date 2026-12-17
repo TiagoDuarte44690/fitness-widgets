@@ -2,16 +2,19 @@
 // Les quotas fractionnaires (3,5) ne sont jamais arrondis.
 
 module.exports = function (D) {
+  // Une séance chronométrée (escalade bloc ou voie) rapporte à la séance de quota de son activité
+  const owner = s => s.activity || s.key;
+
   // Séances réelles d'une période [from, to] (bornes incluses) pour une activité
   function creditIn(sessions, key, from, to) {
     return sessions
-      .filter(s => s.key === key && s.date >= from && s.date <= to)
+      .filter(s => owner(s) === key && s.date >= from && s.date <= to)
       .reduce((sum, s) => sum + s.credit, 0);
   }
 
   function lastDate(sessions, key) {
     let last = null;
-    for (const s of sessions) if (s.key === key && (!last || s.date > last)) last = s.date;
+    for (const s of sessions) if (owner(s) === key && s.credit > 0 && (!last || s.date > last)) last = s.date;
     return last;
   }
 

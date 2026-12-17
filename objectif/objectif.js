@@ -130,7 +130,7 @@ function addTopRow(widget, rank, item) {
   row.cornerRadius = 8;
   row.borderColor = rank === 1 && item.tier === 0 ? COLOR.pink : COLOR.track;
   row.borderWidth = 1;
-  row.setPadding(7, 8, 7, 8);
+  row.setPadding(5, 8, 5, 8);
 
   const n = row.addText(String(rank));
   n.font = Font.blackSystemFont(15);
@@ -160,7 +160,7 @@ function addQuotaTile(col, s) {
   tile.size = new Size(TILE_W, 0);
   tile.backgroundColor = COLOR.card;
   tile.cornerRadius = 7;
-  tile.setPadding(6, 8, 6, 8);
+  tile.setPadding(5, 8, 5, 8);
   const top = tile.addStack();
   top.layoutHorizontally();
   const name = top.addText(s.short);
@@ -247,7 +247,7 @@ function buildWidget(model) {
     const cols = [col1, col2];
     states.forEach((s, i) => {
       addQuotaTile(cols[i % 2], s);
-      if (i < states.length - 2) cols[i % 2].addSpacer(5);
+      if (i < states.length - 2) cols[i % 2].addSpacer(4);
     });
   }
   return widget;

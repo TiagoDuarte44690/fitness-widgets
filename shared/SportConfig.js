@@ -22,7 +22,8 @@ module.exports = function build({ detection, objectif, volume }) {
   const activities = {};
   for (const [key, base] of Object.entries(detection.activities)) {
     const plan = objectif.activities[key];
-    const intensity = volume.activities[key];
+    // Escalade et pole dance : séances chronométrées, leur charge vient de volume.json > timed
+    const intensity = volume.activities[key] || (base.detect.length === 0 ? { coef: 0 } : undefined);
     if (!plan) throw new Error(`Séance « ${key} » absente de objectif/config/objectif.json`);
     if (!intensity) throw new Error(`Séance « ${key} » absente de volume/config/volume.json`);
     if (!(String(plan.priority) in objectif.priorityWeights)) {
@@ -48,8 +49,11 @@ module.exports = function build({ detection, objectif, volume }) {
   const timed = detection.timed.map(type => {
     const settings = volume.timed[type.key];
     if (!settings) throw new Error(`Activité « ${type.key} » absente de volume/config/volume.json`);
+    if (type.activity && !activities[type.activity]) {
+      throw new Error(`Séance « ${type.activity} » (${type.key}) absente de shared/config/detection.json`);
+    }
     return {
-      key: type.key, label: type.label, group: type.group,
+      key: type.key, label: type.label, group: type.group, activity: type.activity,
       category: type.category ? regex(type.category, `${type.key}.category`) : undefined,
       exercise: regex(type.exercise, `${type.key}.exercise`),
       coef: number(settings.coef, `${type.key}.coef`, 0),
