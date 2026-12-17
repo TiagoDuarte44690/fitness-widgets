@@ -247,7 +247,6 @@ function buildWidget(model) {
   badgeText.font = Font.boldSystemFont(9.5);
   badgeText.textColor = COLOR.pinkLight;
   header.addSpacer(6);
-  header.addRefreshButton("↻");
   widget.addSpacer(6);
 
   top.forEach((item, i) => {
@@ -288,7 +287,6 @@ async function main() {
     const { top } = E.K.rank(E.cfg, states, recoveries);
     const family = config.runsInWidget ? (config.widgetFamily || "large") : "large";
     const widget = buildWidget({ E, today, states, top, family });
-    widget.url = `scriptable:///run/${encodeURIComponent(Script.name())}`;
     widget.refreshAfterDate = new Date(Date.now() + 1000 * 60 * 30);
     if (config.runsInWidget) Script.setWidget(widget);
     else await widget.presentLarge();

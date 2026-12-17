@@ -421,8 +421,6 @@ function addHeader(panel, title, weekLabel) {
 
   row.addSpacer(6);
   addPill(row, weekLabel, C.muted, C.card2);
-  row.addSpacer(6);
-  row.addRefreshButton("↻");
 }
 
 function addScoreColumns(panel, challenge) {
@@ -560,7 +558,6 @@ function buildActiveWidget(data) {
 
   addScoreColumns(panel, challenge);
 
-  w.url = `scriptable:///run/${encodeURIComponent(Script.name())}`;
   w.refreshAfterDate = new Date(Date.now() + CONFIG.refreshMinutes * 60000);
 
   return w;
@@ -679,7 +676,6 @@ function buildSummaryWidget(data) {
     }
   });
 
-  w.url = `scriptable:///run/${encodeURIComponent(Script.name())}`;
   w.refreshAfterDate = new Date(Date.now() + CONFIG.refreshMinutes * 60000);
 
   return w;
@@ -705,7 +701,6 @@ function buildError(error) {
     C.white
   );
 
-  w.url = `scriptable:///run/${encodeURIComponent(Script.name())}`;
   w.refreshAfterDate = new Date(Date.now() + 15 * 60000);
 
   return w;

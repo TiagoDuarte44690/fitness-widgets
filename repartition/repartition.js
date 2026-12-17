@@ -193,7 +193,6 @@ function buildWidget(dataObj) {
   badgeText.font = Font.boldSystemFont(9);
   badgeText.textColor = COLOR.chest;
   header.addSpacer(6);
-  header.addRefreshButton("↻");
 
   widget.addSpacer(12);
 
@@ -259,7 +258,6 @@ async function main() {
     const dataObj = await getLastWeekData();
     const widget = buildWidget(dataObj);
 
-    widget.url = `scriptable:///run/${encodeURIComponent(Script.name())}`;
     widget.refreshAfterDate = new Date(Date.now() + 1000 * 60 * 30);
 
     if (config.runsInWidget) {

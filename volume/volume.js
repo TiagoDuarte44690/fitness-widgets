@@ -177,7 +177,6 @@ function buildWidget(weeks, family) {
   badgeText.font = Font.boldSystemFont(9);
   badgeText.textColor = COLOR.chest;
   header.addSpacer(6);
-  header.addRefreshButton("↻");
 
   // Le graphique occupe tout l'espace sous l'en-tête
   const size = CHART_SIZE[family] || CHART_SIZE.medium;
@@ -193,7 +192,6 @@ async function main() {
     const weeks = await getWeeks();
     const family = config.runsInWidget ? (config.widgetFamily || "medium") : "medium";
     const widget = buildWidget(weeks, family);
-    widget.url = `scriptable:///run/${encodeURIComponent(Script.name())}`;
     widget.refreshAfterDate = new Date(Date.now() + 1000 * 60 * 30);
     if (config.runsInWidget) Script.setWidget(widget);
     else await widget.presentMedium();
