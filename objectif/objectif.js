@@ -228,7 +228,12 @@ function buildWidget(model) {
     return widget;
   }
 
-  const header = widget.addStack();
+  // Tout le contenu est dans un bloc unique : le clic sur le widget lance une action sans effet, sans ouvrir Scriptable
+  const body = widget.addStack();
+  body.layoutVertically();
+  body.setAction("", { id: "noop" });
+
+  const header = body.addStack();
   header.centerAlignContent();
   const titleCol = header.addStack();
   titleCol.layoutVertically();
@@ -247,18 +252,18 @@ function buildWidget(model) {
   badgeText.font = Font.boldSystemFont(9.5);
   badgeText.textColor = COLOR.pinkLight;
   header.addSpacer(6);
-  widget.addSpacer(6);
+  body.addSpacer(6);
 
   top.forEach((item, i) => {
-    addTopRow(widget, i + 1, item);
-    if (i < top.length - 1) widget.addSpacer(5);
+    addTopRow(body, i + 1, item);
+    if (i < top.length - 1) body.addSpacer(5);
   });
 
   if (family === "large") {
-    widget.addSpacer(10);
-    addLabel(widget, "Quotas de la semaine");
-    widget.addSpacer(2);
-    const grid = widget.addStack();
+    body.addSpacer(10);
+    addLabel(body, "Quotas de la semaine");
+    body.addSpacer(2);
+    const grid = body.addStack();
     grid.layoutHorizontally();
     const col1 = grid.addStack();
     col1.layoutVertically();
@@ -271,9 +276,6 @@ function buildWidget(model) {
       if (i < states.length - 2) cols[i % 2].addSpacer(4);
     });
   }
-  // Bouton sans effet : son clic recharge le widget sans ouvrir Scriptable
-  const tap = widget.addStack();
-  tap.addButton(" ", { id: "noop" });
   return widget;
 }
 
