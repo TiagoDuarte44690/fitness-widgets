@@ -28,6 +28,7 @@ module.exports = function (D) {
       const expected = activity.quota * elapsed / 7;
       return {
         key, label: activity.label, short: activity.short, priority: activity.priority,
+        indicative: activity.indicative === true,
         quota: activity.quota, duration: activity.duration,
         done, remaining, ratio: done / activity.quota,
         expected, lag: expected - done,

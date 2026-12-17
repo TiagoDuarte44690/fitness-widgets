@@ -28,7 +28,8 @@ module.exports = function () {
     const strict = r.strictPriority === true;
     items.sort((a, b) => a.tier - b.tier || (strict ? a.priority - b.priority : 0) ||
       b.score - a.score || a.priority - b.priority || a.key.localeCompare(b.key));
-    return { ranking: items, top: items.slice(0, r.top) };
+    // Les séances « indicatives » (jauge seule) restent dans le classement complet mais jamais dans le Top
+    return { ranking: items, top: items.filter(i => !i.indicative).slice(0, r.top) };
   }
 
   return { rank };

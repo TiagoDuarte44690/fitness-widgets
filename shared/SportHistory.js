@@ -12,15 +12,21 @@ module.exports = function (D) {
     return 0;
   }
 
+  // Meilleure règle atteinte ; avec activity.sum, les crédits de toutes les règles atteintes s'additionnent
+  // (par exemple un maximum de tractions, de dips et de pompes comptent 1 chacun)
   function creditFor(activity, rows) {
     let best = 0;
+    let total = 0;
     for (const rule of activity.detect) {
       const ok = rule.all.every(req =>
         rows.filter(row => req.exercise.test(row.exercise)).length >= req.sets
       );
-      if (ok && rule.credit > best) best = rule.credit;
+      if (ok) {
+        total += rule.credit;
+        if (rule.credit > best) best = rule.credit;
+      }
     }
-    return best;
+    return activity.sum ? total : best;
   }
 
   // table = { headers, rows } ; today = "YYYY-MM-DD" (les dates futures sont ignorées)

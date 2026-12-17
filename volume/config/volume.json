@@ -7,7 +7,8 @@
     "pinces":    { "coef": 1 },
     "doigts":    { "coef": 2 },
     "souplesse": { "coef": 1 },
-    "jambes":    { "coef": 3 }
+    "jambes":    { "coef": 3 },
+    "maximum":   { "coef": 0 }
   },
   "timed": {
     "escalade_bloc": { "coef": 2.5, "fallbackMinutes": 90 },

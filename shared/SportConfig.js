@@ -32,6 +32,7 @@ module.exports = function build({ detection, objectif, volume }) {
     activities[key] = {
       ...base,
       priority: plan.priority,
+      indicative: plan.indicative === true,
       quota: number(plan.quota, `${key}.quota`, 0.01),
       duration: number(plan.duration, `${key}.duration`, 1),
       recoveryHours: number(plan.recoveryHours, `${key}.recoveryHours`, 0),

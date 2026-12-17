@@ -64,6 +64,15 @@
           { "exercise": "^fentes alteres", "sets": 4 } ] }
       ]
     },
+    "maximum": {
+      "_aide": "Test de maximum, à titre indicatif : chaque maximum (une série x1) de tractions, dips et pompes compte 1, soit 3 par semaine (sum : les crédits s'additionnent).",
+      "label": "Maximum (tractions, dips, pompes)", "short": "Max", "group": "Musculation", "sum": true,
+      "detect": [
+        { "credit": 1, "all": [ { "exercise": "^pull-?up x1$", "sets": 1 } ] },
+        { "credit": 1, "all": [ { "exercise": "^dips? x1$", "sets": 1 } ] },
+        { "credit": 1, "all": [ { "exercise": "^push-?up normal x1$", "sets": 1 } ] }
+      ]
+    },
     "escalade": {
       "_aide": "Séance déduite des activités chronométrées (section timed ci-dessous) : aucune règle de détection ici.",
       "label": "Escalade", "short": "Escalade", "group": "Escalade", "detect": []
