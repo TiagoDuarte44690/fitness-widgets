@@ -5,7 +5,6 @@
 // ============================================================
 
 const RAW_BASE = "https://raw.githubusercontent.com/TiagoDuarte44690/fitness-widgets/main/";
-const MONTHS = ["JAN", "FÉV", "MAR", "AVR", "MAI", "JUN", "JUL", "AOÛ", "SEP", "OCT", "NOV", "DÉC"];
 
 // Fichiers servis depuis la copie locale faute de réseau ou de réponse valide (réglages peut-être anciens)
 const STALE = [];
@@ -103,7 +102,8 @@ function drawBars(weeks, width, height) {
   const max = Math.max(...weeks.map(w => w.volume + (w.planned || 0)), 1);
   const slot = (width * scale) / weeks.length;
   const barW = slot * 0.82;    // barres rapprochées
-  const labelH = 11 * scale;   // étiquettes de mois sous les barres
+  const lineH = 8 * scale;     // hauteur d'une ligne de l'étiquette verticale
+  const labelH = 3 * lineH;    // « S43 » sur trois lignes sous les barres
   const gap = 3 * scale;
   const chartTop = gap;
   const chartBottom = height * scale - labelH - gap;
@@ -137,13 +137,12 @@ function drawBars(weeks, width, height) {
     }
 
     ctx.setTextColor(isCur ? COLOR.white : COLOR.muted);
-    ctx.setFont(Font.semiboldSystemFont(8 * scale));
-    // Étiquette de mois sous la première barre de chaque mois ; la semaine en cours reste en blanc
-    const month = Number(w.monday.slice(5, 7)) - 1;
-    const newMonth = i === 0 || month !== Number(weeks[i - 1].monday.slice(5, 7)) - 1;
-    if (newMonth) {
-      ctx.drawTextInRect(MONTHS[month], new Rect(Math.max(i * slot - slot / 2, 0), chartBottom + gap, slot * 2, labelH));
-    }
+    ctx.setFont(Font.semiboldSystemFont(7 * scale));
+    // Numéro de semaine écrit à la verticale (un caractère par ligne) : S / 4 / 3
+    const text = "S" + String(w.weekNum).padStart(2, "0");
+    [...text].forEach((ch, k) => {
+      ctx.drawTextInRect(ch, new Rect(i * slot, chartBottom + gap + k * lineH, slot, lineH));
+    });
   });
   return ctx.getImage();
 }
