@@ -91,10 +91,10 @@ const CHART_SIZE = {
   large: { width: 306, height: 284 }
 };
 
-// Hauteur réservée aux numéros de semaine tournés (en points)
-const LABEL_HEIGHT = 20;
+// Hauteur réservée aux numéros de semaine (en points)
+const LABEL_HEIGHT = 9;
 
-function drawBars(weeks, width, height, labels) {
+function drawBars(weeks, width, height) {
   const scale = Device.screenScale();
   const ctx = new DrawContext();
   ctx.size = new Size(width * scale, height * scale);
@@ -137,51 +137,17 @@ function drawBars(weeks, width, height, labels) {
       ctx.addPath(path);
       ctx.fillPath();
     }
+
+    // Numéro de semaine discret : petit, gris (blanc pour la semaine en cours)
+    ctx.setTextColor(isCur ? COLOR.white : COLOR.muted);
+    ctx.setFont(Font.semiboldSystemFont(6 * scale));
+    const label = "S" + String(w.weekNum).padStart(2, "0");
+    ctx.drawTextInRect(label, new Rect(i * slot - slot / 2, chartBottom + gap, slot * 2, labelH));
   });
-  // Numéros de semaine tournés à 90° (image préparée par rotatedLabels)
-  if (labels) {
-    ctx.drawImageInRect(labels, new Rect(0, chartBottom + gap, width * scale, labelH));
-  }
   return ctx.getImage();
 }
 
-// Numéros de semaine « S43 » tournés de 90° : Scriptable ne sait pas pivoter du texte, on les
-// dessine donc sur un canvas HTML (WebView) puis on les colle sous le graphique. Sans effet visible
-// si le WebView échoue : le graphique reste affiché sans étiquettes.
-async function rotatedLabels(weeks, width, scale) {
-  try {
-    const texts = weeks.map(w => "S" + String(w.weekNum).padStart(2, "0"));
-    const web = new WebView();
-    await web.loadHTML("<html><head><meta charset=\"utf-8\"></head><body></body></html>");
-    const base64 = await web.evaluateJavaScript(`
-      const labels = ${JSON.stringify(texts)};
-      const c = document.createElement("canvas");
-      c.width = ${Math.round(width * scale)};
-      c.height = ${Math.round(LABEL_HEIGHT * scale)};
-      const g = c.getContext("2d");
-      const slot = c.width / labels.length;
-      g.font = "600 ${Math.round(8 * scale)}px -apple-system, Helvetica, Arial, sans-serif";
-      g.textBaseline = "middle";
-      g.textAlign = "right";
-      labels.forEach((t, i) => {
-        g.save();
-        g.translate(slot * i + slot / 2, 0);
-        g.rotate(-Math.PI / 2);
-        g.fillStyle = i === labels.length - 1 ? "#FFFFFF" : "#988FB2";
-        g.fillText(t, 0, 0);
-        g.restore();
-      });
-      completion(c.toDataURL("image/png").split(",")[1]);
-      null;
-    `, true);
-    return Image.fromData(Data.fromBase64String(base64));
-  } catch (error) {
-    console.warn("Étiquettes de semaine indisponibles : " + (error.message || error));
-    return null;
-  }
-}
-
-async function buildWidget(weeks, family) {
+function buildWidget(weeks, family) {
   const widget = new ListWidget();
   widget.backgroundColor = COLOR.bg;
   widget.setPadding(12, 16, 12, 16);
@@ -214,8 +180,7 @@ async function buildWidget(weeks, family) {
   // Le graphique occupe tout l'espace sous l'en-tête
   const size = CHART_SIZE[family] || CHART_SIZE.medium;
   widget.addSpacer(8);
-  const labels = await rotatedLabels(weeks, size.width, Device.screenScale());
-  const img = widget.addImage(drawBars(weeks, size.width, size.height, labels));
+  const img = widget.addImage(drawBars(weeks, size.width, size.height));
   img.imageSize = new Size(size.width, size.height);
   return widget;
 }
@@ -225,7 +190,7 @@ async function main() {
   try {
     const weeks = await getWeeks();
     const family = config.runsInWidget ? (config.widgetFamily || "medium") : "medium";
-    const widget = await buildWidget(weeks, family);
+    const widget = buildWidget(weeks, family);
     widget.url = `scriptable:///run/${encodeURIComponent(Script.name())}`;
     widget.refreshAfterDate = new Date(Date.now() + 1000 * 60 * 30);
     if (config.runsInWidget) Script.setWidget(widget);
