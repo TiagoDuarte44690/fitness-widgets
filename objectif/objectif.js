@@ -157,7 +157,7 @@ function addMiniRow(col, title, titleColor, right, rightColor, border) {
 }
 
 function addTopRow(col, rank, item) {
-  addMiniRow(col, `${rank}. ${item.label}`, COLOR.white, `${item.duration} min`,
+  addMiniRow(col, `${rank}. ${item.short || item.label}`, COLOR.white, `${item.duration} min`,
     PRIORITY_COLOR[item.priority], rank === 1 && item.tier === 0 ? COLOR.pink : COLOR.track);
 }
 
@@ -268,17 +268,17 @@ function buildWidget(model) {
   topCols.addSpacer(GRID_GAP);
   const right = topCols.addStack();
   right.layoutVertically();
-  addLabel(left, "À faire");
+  addLabel(left, "Dernières séances");
   left.addSpacer(2);
-  addLabel(right, "Dernières séances");
+  addLabel(right, "À faire");
   right.addSpacer(2);
-  top.forEach((item, i) => {
-    addTopRow(left, i + 1, item);
-    if (i < top.length - 1) left.addSpacer(5);
-  });
   recent.forEach((session, i) => {
-    addRecentRow(right, E, session, today);
-    if (i < recent.length - 1) right.addSpacer(5);
+    addRecentRow(left, E, session, today);
+    if (i < recent.length - 1) left.addSpacer(5);
+  });
+  top.forEach((item, i) => {
+    addTopRow(right, i + 1, item);
+    if (i < top.length - 1) right.addSpacer(5);
   });
 
   if (family === "large") {
