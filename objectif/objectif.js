@@ -205,7 +205,7 @@ function addQuotaTile(col, s) {
 }
 
 function buildWidget(model) {
-  const { E, today, states, top, recent, family } = model;
+  const { E, today, states, top, recent, week, family } = model;
   const monday = E.D.addDays(today, -E.D.dayIndex(today));
   const sunday = E.D.addDays(monday, 6);
   const day = iso => Number(iso.slice(8));
@@ -283,7 +283,13 @@ function buildWidget(model) {
 
   if (family === "large") {
     body.addSpacer(10);
-    addLabel(body, "Quotas de la semaine");
+    const quotaHeader = body.addStack();
+    quotaHeader.centerAlignContent();
+    addLabel(quotaHeader, "Quotas de la semaine");
+    quotaHeader.addSpacer();
+    const weekTotal = quotaHeader.addText(`${fmt(week.count)} séance${week.count > 1 ? "s" : ""} · ${formatMinutes(week.minutes)}`);
+    weekTotal.font = Font.boldSystemFont(8);
+    weekTotal.textColor = COLOR.pinkLight;
     body.addSpacer(2);
     const grid = body.addStack();
     grid.layoutHorizontally();
@@ -314,7 +320,13 @@ async function main() {
     const { top } = E.K.rank(E.cfg, states, recoveries);
     const family = config.runsInWidget ? (config.widgetFamily || "large") : "large";
     const recent = sessions.filter(x => x.minutes > 0).slice(-3).reverse();
-    const widget = buildWidget({ E, today, states, top, recent, family });
+    const monday = E.D.mondayOf(today);
+    const weekSessions = sessions.filter(x => x.date >= monday && x.date <= E.D.addDays(monday, 6));
+    const week = {
+      count: weekSessions.reduce((t, x) => t + x.credit, 0),
+      minutes: weekSessions.reduce((t, x) => t + x.minutes, 0)
+    };
+    const widget = buildWidget({ E, today, states, top, recent, week, family });
     widget.refreshAfterDate = new Date(Date.now() + 1000 * 60 * 30);
     if (config.runsInWidget) Script.setWidget(widget);
     else await widget.presentLarge();

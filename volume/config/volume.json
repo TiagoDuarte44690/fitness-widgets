@@ -17,6 +17,10 @@
     "pole":          { "coef": 1.5,   "fallbackMinutes": 70 },
     "badminton":     { "coef": 1.5,   "fallbackMinutes": 90 }
   },
+  "categories": {
+    "_aide": "Répartition du graphique en deux segments : sport = groupes (voir shared/config/detection.json) comptés dans « Sport » (rose) ; tous les autres sont du renforcement (violet). Le volume total n'est pas modifié.",
+    "sport": ["Souplesse", "Escalade", "Pole dance", "Badminton"]
+  },
   "groups": ["Musculation", "Gainage", "Souplesse", "Escalade", "Pole dance", "Badminton"],
   "load": {
     "_aide": "monthsShown : nombre de mois affichés dans le graphique (converti en semaines). acuteDays / chronicDays : fenêtres de la charge récente et habituelle.",

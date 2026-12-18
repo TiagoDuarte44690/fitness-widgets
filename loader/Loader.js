@@ -2,7 +2,8 @@
 // CHARGEUR - à coller dans Scriptable, un script par widget.
 // Seule la ligne SCRIPT change :
 //   "objectif/objectif.js", "volume/volume.js",
-//   "repartition/repartition.js", "challenges/challenges.js"
+//   "repartition/repartition.js", "challenges/challenges.js",
+//   "regularite/regularite.js"
 // Hors ligne, la dernière version téléchargée est utilisée.
 // ============================================================
 

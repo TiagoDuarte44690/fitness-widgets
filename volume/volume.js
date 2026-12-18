@@ -51,8 +51,12 @@ const COLOR = {
   chestLight: new Color("#FF007F", 0.35),
   pinkLight: new Color("#FF66C4"),
   legs: new Color("#A355FF"),
+  legsDim: new Color("#6A3FA6"),
+  chestDim: new Color("#A8286F"),
   green: new Color("#2EE59D")
 };
+
+const DEFAULT_SPORT_GROUPS = ["Souplesse", "Escalade", "Pole dance", "Badminton"];
 
 // Semaines [{ weekNum, volume (unités de charge), sessions }], la dernière étant la semaine en cours
 async function getWeeks() {
@@ -78,11 +82,16 @@ async function getWeeks() {
     throw new Error("Valeur invalide (load.monthsShown) dans volume/config/volume.json : " + JSON.stringify(months));
   }
   const weeksShown = Math.round(months * 52 / 12);
-  return load(D).weekly(cfg, sessions, today, weeksShown, planned)
-    .map(w => ({ weekNum: w.weekNum, monday: w.monday, volume: w.total, sessions: w.count, planned: w.planned }));
+  // Catégorie « Sport » = groupes listés dans volume.json > categories.sport ; le reste est du renforcement
+  const sportGroups = new Set((volume.categories && volume.categories.sport) || DEFAULT_SPORT_GROUPS);
+  return load(D).weekly(cfg, sessions, today, weeksShown, planned).map(w => {
+    const sport = Object.entries(w.byGroup).reduce((t, [group, v]) => sportGroups.has(group) ? t + v : t, 0);
+    return {
+      weekNum: w.weekNum, monday: w.monday, volume: w.total, sessions: w.count, planned: w.planned,
+      sport, strength: w.total - sport
+    };
+  });
 }
-
-const formatLoad = v => `${Math.round(v)} u`;
 
 // Taille du graphique selon le format du widget (en points, widget 6,1")
 const CHART_SIZE = {
@@ -130,12 +139,28 @@ function drawBars(weeks, width, height) {
     }
 
     if (h > 0) {
+      // Segments du bas vers le haut : renforcement (violet) puis sport (rose)
+      const hStrength = w.volume > 0 ? h * (w.strength / w.volume) : 0;
+      const segments = [
+        { top: y + h - hStrength, height: hStrength, color: isCur ? COLOR.legs : COLOR.legsDim },
+        { top: y, height: h - hStrength, color: isCur ? COLOR.chest : COLOR.chestDim }
+      ].filter(seg => seg.height > 0);
       const radius = Math.min(3 * scale, h / 2, barW / 2);
-      const path = new Path();
-      path.addRoundedRect(new Rect(x, y, barW, h), radius, radius);
-      ctx.setFillColor(isCur ? COLOR.chest : COLOR.legs);
-      ctx.addPath(path);
-      ctx.fillPath();
+      // Coins arrondis seulement aux extrémités de la barre : chaque segment est arrondi puis ses jonctions sont comblées
+      segments.forEach((seg, k) => {
+        const r = Math.min(radius, seg.height / 2);
+        const path = new Path();
+        path.addRoundedRect(new Rect(x, seg.top, barW, seg.height), r, r);
+        ctx.setFillColor(seg.color);
+        ctx.addPath(path);
+        ctx.fillPath();
+        if (segments.length > 1) {
+          const flat = Math.min(r, seg.height);
+          const flatTop = k === 0 ? seg.top : seg.top + seg.height - flat;
+          ctx.setFillColor(seg.color);
+          ctx.fillRect(new Rect(x, flatTop, barW, flat));
+        }
+      });
     }
 
     // Numéro de semaine discret : petit, gris (blanc pour la semaine en cours)
@@ -166,11 +191,25 @@ function buildWidget(weeks, family) {
   title.font = Font.boldSystemFont(14);
   title.textColor = COLOR.white;
   titleCol.addSpacer(2);
-  const projected = cur.planned > 0 ? ` · ${formatLoad(cur.volume + cur.planned)} prévus` : "";
-  const offline = STALE.length ? " · copie locale" : "";
-  const sub = titleCol.addText(`${formatLoad(cur.volume)} cette semaine${projected}${offline}`);
-  sub.font = Font.semiboldSystemFont(9.5);
-  sub.textColor = COLOR.muted;
+  const legend = titleCol.addStack();
+  legend.centerAlignContent();
+  [["RENFORCEMENT", COLOR.legs], ["SPORT", COLOR.chest]].forEach(([text, color], i) => {
+    if (i > 0) legend.addSpacer(8);
+    const dot = legend.addStack();
+    dot.size = new Size(6, 6);
+    dot.cornerRadius = 3;
+    dot.backgroundColor = color;
+    legend.addSpacer(4);
+    const label = legend.addText(text);
+    label.font = Font.semiboldSystemFont(9.5);
+    label.textColor = color;
+  });
+  if (STALE.length) {
+    legend.addSpacer(8);
+    const offline = legend.addText("copie locale");
+    offline.font = Font.semiboldSystemFont(9.5);
+    offline.textColor = COLOR.muted;
+  }
   header.addSpacer();
   const badge = header.addStack();
   badge.backgroundColor = COLOR.card;
