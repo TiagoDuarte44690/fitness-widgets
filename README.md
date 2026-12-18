@@ -12,7 +12,7 @@ exécution : on modifie ici, les widgets se mettent à jour seuls (hors ligne, l
 | `volume/` | Volume d'entraînement par semaine (charge = durée × coefficient) | `config/volume.json` : coefficients d'intensité, durées par défaut, nombre de mois affichés (`monthsShown`) |
 | `repartition/` | Répartition des séries par groupe musculaire | `config/repartition.json` : catégories, libellés, couleurs |
 | `challenges/` | Challenges hebdomadaires (tractions, dips, pompes) | `config/challenges.json` : progression visée, exercices |
-| `regularite/` | Sept voyants lundi → dimanche : jour actif si au moins une séance enregistrée | aucun |
+| `regularite/` | Sept carrés lundi → dimanche : teinte selon la fréquence habituelle du jour sur 3 semaines | aucun (`WEEKS_SHOWN` dans le script) |
 | `shared/` | Lecture de l'export FitNotes et moteurs de calcul (quotas, récupération, recommandation, charge) | `config/detection.json` : reconnaissance des séances ; `config/source.json` : nom du signet Scriptable |
 
 Les fichiers JSON contiennent un champ `_aide` qui explique leurs paramètres. Une erreur de JSON ou une
