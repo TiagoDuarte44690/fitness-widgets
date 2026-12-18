@@ -10,7 +10,7 @@
 // entre le lundi et le dimanche de la semaine en cours,
 // à charge égale ou supérieure au score de référence.
 //
-// Objectif : +20 % de répétitions par rapport au score de
+// Objectif : +8 % de répétitions par rapport au score de
 // référence, à charge égale ou supérieure.
 // ============================================================
 

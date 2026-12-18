@@ -1,7 +1,7 @@
 {
-  "_aide": "Challenges hebdomadaires. progression : +20 % de répétitions visé = 0.2. minRepsExclusive : seules les séries au-dessus de ce nombre de répétitions servent de référence. names : noms d'exercices FitNotes (en minuscules) pris en compte pour chaque challenge.",
+  "_aide": "Challenges hebdomadaires. progression : +8 % de répétitions visé = 0.08. minRepsExclusive : seules les séries au-dessus de ce nombre de répétitions servent de référence. names : noms d'exercices FitNotes (en minuscules) pris en compte pour chaque challenge.",
   "refreshMinutes": 15,
-  "progression": 0.2,
+  "progression": 0.08,
   "minRepsExclusive": 5,
   "exercises": [
     { "key": "pullup", "title": "TRACTIONS", "names": ["pull-up x1"] },
