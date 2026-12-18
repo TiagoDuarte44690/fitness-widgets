@@ -102,12 +102,12 @@ function drawLights(days, width, height) {
   const dMax = Math.min(slot * 0.72, (height * scale - labelH) * 0.7, 30 * scale);
   const cy = (height * scale - labelH) / 2;
   days.forEach((day, i) => {
-    // Le diamètre grandit avec le nombre de séances du jour (1 : 55 %, 2 : 70 %, 3 : 85 %, 4 et + : 100 %)
-    const d = dMax * (day.active ? Math.min(1, 0.4 + 0.15 * day.count) : 0.4);
+    // Halo et voyant éteint : taille fixe. Le cœur vert grandit avec le nombre de séances du jour (1 : 55 %, 2 : 70 %, 3 : 85 %, 4 et + : 100 %)
+    const d = day.active ? dMax * Math.min(1, 0.4 + 0.15 * day.count) : dMax;
     const cx = i * slot + slot / 2;
     if (day.active) {
       ctx.setFillColor(COLOR.greenGlow);
-      ctx.fillEllipse(new Rect(cx - d * 0.68, cy - d * 0.68, d * 1.36, d * 1.36));
+      ctx.fillEllipse(new Rect(cx - dMax * 0.68, cy - dMax * 0.68, dMax * 1.36, dMax * 1.36));
     }
     ctx.setFillColor(day.active ? COLOR.green : COLOR.off);
     ctx.fillEllipse(new Rect(cx - d / 2, cy - d / 2, d, d));
