@@ -245,7 +245,7 @@ function buildWidget(model) {
   header.centerAlignContent();
   const titleCol = header.addStack();
   titleCol.layoutVertically();
-  const title = titleCol.addText("Objectif semaine");
+  const title = titleCol.addText(globalThis.OBJECTIF_PREVIOUS_WEEK ? "Semaine précédente" : "Objectif semaine");
   title.font = Font.boldSystemFont(14);
   title.textColor = COLOR.white;
   const sub = titleCol.addText(`S${E.D.isoWeek(today)} · ${range}${STALE.length ? " · copie locale" : ""}`);
@@ -311,7 +311,9 @@ async function main() {
   if (config.runsInApp) App.close();
   try {
     const E = await loadEngine();
-    const today = E.D.isoOf(new Date());
+    // Semaine précédente (objectif/objectif-precedente.js) : tout est calculé au dimanche écoulé
+    const realToday = E.D.isoOf(new Date());
+    const today = globalThis.OBJECTIF_PREVIOUS_WEEK ? E.D.addDays(E.D.mondayOf(realToday), -1) : realToday;
     const table = await E.data.load(E.bookmark);
     const { sessions } = E.H.build(table, E.cfg, today);
     const states = E.Q.compute(E.cfg, sessions, today);

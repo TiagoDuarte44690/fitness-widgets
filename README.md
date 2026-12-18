@@ -8,7 +8,7 @@ exécution : on modifie ici, les widgets se mettent à jour seuls (hors ligne, l
 
 | Dossier | Contenu | Réglages éditables |
 |---|---|---|
-| `objectif/` | Top 3 des séances recommandées + quotas de la semaine | `config/objectif.json` : priorités, quotas, durées, récupération, classement |
+| `objectif/` | Top 3 des séances recommandées + quotas de la semaine (`objectif-precedente.js` : même widget sur la semaine écoulée) | `config/objectif.json` : priorités, quotas, durées, récupération, classement |
 | `volume/` | Volume d'entraînement par semaine (charge = durée × coefficient) | `config/volume.json` : coefficients d'intensité, durées par défaut, nombre de mois affichés (`monthsShown`) |
 | `repartition/` | Répartition des séries par groupe musculaire | `config/repartition.json` : catégories, libellés, couleurs |
 | `challenges/` | Challenges hebdomadaires (tractions, dips, pompes) | `config/challenges.json` : progression visée, exercices |

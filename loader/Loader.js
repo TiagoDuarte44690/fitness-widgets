@@ -3,7 +3,7 @@
 // Seule la ligne SCRIPT change :
 //   "objectif/objectif.js", "volume/volume.js",
 //   "repartition/repartition.js", "challenges/challenges.js",
-//   "regularite/regularite.js"
+//   "regularite/regularite.js", "objectif/objectif-precedente.js"
 // Hors ligne, la dernière version téléchargée est utilisée.
 // ============================================================
 
