@@ -133,36 +133,44 @@ function addLabel(widget, text) {
   t.textColor = COLOR.muted;
 }
 
-function addTopRow(widget, rank, item) {
-  const row = widget.addStack();
+const COL_W = (CONTENT_W - GRID_GAP) / 2;
+
+function addMiniRow(col, title, titleColor, right, rightColor, border) {
+  const row = col.addStack();
   row.layoutHorizontally();
   row.centerAlignContent();
-  row.size = new Size(CONTENT_W, 0);
+  row.size = new Size(COL_W, 0);
   row.backgroundColor = COLOR.card;
   row.cornerRadius = 8;
-  row.borderColor = rank === 1 && item.tier === 0 ? COLOR.pink : COLOR.track;
+  row.borderColor = border || COLOR.track;
   row.borderWidth = 1;
-  row.setPadding(5, 8, 5, 8);
-
-  const n = row.addText(String(rank));
-  n.font = Font.blackSystemFont(15);
-  n.textColor = item.tier === 0 ? COLOR.pinkLight : COLOR.muted;
-  row.addSpacer(8);
-
-  const mid = row.addStack();
-  mid.layoutVertically();
-  const name = mid.addText(item.label);
-  name.font = Font.boldSystemFont(12);
-  name.textColor = COLOR.white;
+  row.setPadding(6, 8, 6, 8);
+  const name = row.addText(title);
+  name.font = Font.boldSystemFont(11);
+  name.textColor = titleColor;
   name.lineLimit = 1;
-  const sub = mid.addText(`Prio ${item.priority} · ${item.duration} min · ${fmt(item.done)}/${fmt(item.quota)}`);
-  sub.font = Font.semiboldSystemFont(9);
-  sub.textColor = PRIORITY_COLOR[item.priority];
   row.addSpacer();
+  const value = row.addText(right);
+  value.font = Font.semiboldSystemFont(9.5);
+  value.textColor = rightColor;
+  value.lineLimit = 1;
+}
 
-  const state = row.addText(item.complete ? "Quota atteint" : item.recovery.label);
-  state.font = Font.boldSystemFont(9.5);
-  state.textColor = item.complete ? COLOR.muted : item.recovery.available ? COLOR.green : COLOR.orange;
+function addTopRow(col, rank, item) {
+  addMiniRow(col, `${rank}. ${item.label}`, COLOR.white, `${item.duration} min`,
+    PRIORITY_COLOR[item.priority], rank === 1 && item.tier === 0 ? COLOR.pink : COLOR.track);
+}
+
+function relativeDay(D, date, today) {
+  const n = D.diffDays(today, date);
+  return n <= 0 ? "auj." : n === 1 ? "hier" : `${n} j`;
+}
+
+function addRecentRow(col, E, session, today) {
+  const info = E.cfg.activities[session.key] || E.cfg.timed.find(t => t.key === session.key) || {};
+  const name = info.short || info.label || session.key;
+  addMiniRow(col, name, COLOR.white,
+    `${relativeDay(E.D, session.date, today)} · ${Math.round(session.minutes)} min`, COLOR.muted);
 }
 
 function addQuotaTile(col, s) {
@@ -197,7 +205,7 @@ function addQuotaTile(col, s) {
 }
 
 function buildWidget(model) {
-  const { E, today, states, top, family } = model;
+  const { E, today, states, top, recent, family } = model;
   const monday = E.D.addDays(today, -E.D.dayIndex(today));
   const sunday = E.D.addDays(monday, 6);
   const day = iso => Number(iso.slice(8));
@@ -254,9 +262,23 @@ function buildWidget(model) {
   header.addSpacer(6);
   body.addSpacer(6);
 
+  const topCols = body.addStack();
+  const left = topCols.addStack();
+  left.layoutVertically();
+  topCols.addSpacer(GRID_GAP);
+  const right = topCols.addStack();
+  right.layoutVertically();
+  addLabel(left, "À faire");
+  left.addSpacer(2);
+  addLabel(right, "Dernières séances");
+  right.addSpacer(2);
   top.forEach((item, i) => {
-    addTopRow(body, i + 1, item);
-    if (i < top.length - 1) body.addSpacer(5);
+    addTopRow(left, i + 1, item);
+    if (i < top.length - 1) left.addSpacer(5);
+  });
+  recent.forEach((session, i) => {
+    addRecentRow(right, E, session, today);
+    if (i < recent.length - 1) right.addSpacer(5);
   });
 
   if (family === "large") {
@@ -291,7 +313,8 @@ async function main() {
     states.forEach(s => { recoveries[s.key] = E.R.status(E.cfg.activities[s.key], s.lastDate, today); });
     const { top } = E.K.rank(E.cfg, states, recoveries);
     const family = config.runsInWidget ? (config.widgetFamily || "large") : "large";
-    const widget = buildWidget({ E, today, states, top, family });
+    const recent = sessions.filter(x => x.minutes > 0).slice(-3).reverse();
+    const widget = buildWidget({ E, today, states, top, recent, family });
     widget.refreshAfterDate = new Date(Date.now() + 1000 * 60 * 30);
     if (config.runsInWidget) Script.setWidget(widget);
     else await widget.presentLarge();
