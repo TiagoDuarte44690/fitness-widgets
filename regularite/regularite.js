@@ -77,11 +77,14 @@ async function getWeek() {
   const table = await data.load(source.bookmark);
   const { sessions } = history(D).build(table, cfg, today);
   const monday = D.mondayOf(today);
+  // Séances comptées par jour (une journée d'escalade bloc + voie ne compte que pour une)
+  const counts = {};
+  for (const s of sessions) if (s.credit > 0) counts[s.date] = (counts[s.date] || 0) + 1;
   const active = new Set(sessions.map(s => s.date));
   const days = [];
   for (let i = 0; i < 7; i++) {
     const date = D.addDays(monday, i);
-    days.push({ date, active: active.has(date), future: date > today, today: date === today });
+    days.push({ date, active: active.has(date), count: Math.max(counts[date] || 0, active.has(date) ? 1 : 0), future: date > today, today: date === today });
   }
   return { weekNum: D.isoWeek(monday), days };
 }
@@ -96,9 +99,11 @@ function drawLights(days, width, height) {
 
   const slot = (width * scale) / 7;
   const labelH = 12 * scale;
-  const d = Math.min(slot * 0.72, (height * scale - labelH) * 0.7, 30 * scale);
+  const dMax = Math.min(slot * 0.72, (height * scale - labelH) * 0.7, 30 * scale);
   const cy = (height * scale - labelH) / 2;
   days.forEach((day, i) => {
+    // Le diamètre grandit avec le nombre de séances du jour (1 : 55 %, 2 : 70 %, 3 : 85 %, 4 et + : 100 %)
+    const d = dMax * (day.active ? Math.min(1, 0.4 + 0.15 * day.count) : 0.4);
     const cx = i * slot + slot / 2;
     if (day.active) {
       ctx.setFillColor(COLOR.greenGlow);
