@@ -43,7 +43,9 @@ async function importJson(path) {
 const COLOR = {
   bg: new Color("#0B0813"),
   white: new Color("#FFFFFF"),
-  muted: new Color("#988FB2")
+  muted: new Color("#988FB2"),
+  card: new Color("#161124"),
+  border: new Color("#2D2345")
 };
 
 // Teinte du carré : du vert sombre (jamais actif) au vert vif (toujours actif)
@@ -96,7 +98,7 @@ async function getWeek() {
     }
     days.push({ ratio: known ? hits / known : 0, today: D.addDays(monday, i) === today });
   }
-  return { days };
+  return { weekNum: D.isoWeek(monday), days };
 }
 
 function drawLights(days, width, height) {
@@ -136,13 +138,28 @@ function buildWidget(week, family) {
   body.layoutVertically();
   body.setAction("", { id: "noop" });
 
-  const title = body.addText("RÉGULARITÉ");
+  const header = body.addStack();
+  header.centerAlignContent();
+  const titleCol = header.addStack();
+  titleCol.layoutVertically();
+  const title = titleCol.addText("RÉGULARITÉ");
   title.font = Font.boldSystemFont(14);
   title.textColor = COLOR.white;
-  body.addSpacer(2);
-  const sub = body.addText(`FRÉQUENCE HABITUELLE · ${WEEKS_SHOWN} SEMAINES${STALE.length ? " · COPIE LOCALE" : ""}`);
+  titleCol.addSpacer(2);
+  const sub = titleCol.addText(`FRÉQUENCE HABITUELLE · ${WEEKS_SHOWN} SEMAINES${STALE.length ? " · COPIE LOCALE" : ""}`);
   sub.font = Font.semiboldSystemFont(9.5);
   sub.textColor = COLOR.muted;
+  header.addSpacer();
+  const badge = header.addStack();
+  badge.backgroundColor = COLOR.card;
+  badge.cornerRadius = 6;
+  badge.setPadding(3, 8, 3, 8);
+  badge.borderColor = COLOR.border;
+  badge.borderWidth = 1;
+  const badgeText = badge.addText(`Semaine ${week.weekNum}`);
+  badgeText.font = Font.boldSystemFont(9);
+  badgeText.textColor = tileColor(1);
+  header.addSpacer(6);
 
   const size = CHART_SIZE[family] || CHART_SIZE.medium;
   body.addSpacer(8);
