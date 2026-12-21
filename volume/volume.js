@@ -92,7 +92,7 @@ async function getWeeks() {
   return load(D).weekly(cfg, sessions, today, weeksShown, planned).map(w => {
     const sport = Object.entries(w.byGroup).reduce((t, [group, v]) => sportGroups.has(group) ? t + v : t, 0);
     return {
-      weekNum: w.weekNum, monday: w.monday, volume: w.total, minutes: w.minutes, sessions: w.count, planned: w.planned,
+      weekNum: w.weekNum, monday: w.monday, volume: w.total, minutes: w.minutes, plannedMinutes: w.plannedMinutes || 0, sessions: w.count, planned: w.planned,
       sport, strength: w.total - sport
     };
   });
@@ -127,7 +127,7 @@ function drawBars(weeks, width, height) {
   const maxH = chartBottom - chartTop;
 
   // Échelle de temps (heures) : 0h sur la même ligne de base que les barres
-  const maxMin = Math.max(...weeks.map(w => w.minutes || 0), 1);
+  const maxMin = Math.max(...weeks.map(w => (w.minutes || 0) + (w.plannedMinutes || 0)), 1);
   const step = [1, 2, 5, 10, 20, 50].find(n => Math.ceil(maxMin / 60 / n) <= 3) || 50;
   const topHours = Math.ceil(maxMin / 60 / step) * step;
   const yOf = minutes => chartBottom - (minutes / (topHours * 60)) * maxH;
@@ -200,10 +200,15 @@ function drawBars(weeks, width, height) {
   });
   // Courbe du temps : pointillés orange cerclés de sombre pour rester lisibles sur les barres
   const points = weeks.map((w, i) => new Point(axisW + i * slot + slot / 2, yOf(w.minutes || 0)));
+  // Séances prévues (après aujourd'hui) : la courbe monte jusqu'au temps présumé de la semaine
+  const last = weeks[weeks.length - 1];
+  const projected = last.plannedMinutes > 0
+    ? new Point(points[points.length - 1].x, yOf(last.minutes + last.plannedMinutes)) : null;
+  const linePoints = projected ? points.slice(0, -1).concat([projected]) : points;
   const dash = 3.5 * scale, hole = 2.5 * scale;
   const dashed = [];
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1], b = points[i];
+  for (let i = 1; i < linePoints.length; i++) {
+    const a = linePoints[i - 1], b = linePoints[i];
     const len = Math.hypot(b.x - a.x, b.y - a.y);
     const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
     for (let d = 0; d < len; d += dash + hole) {
@@ -219,6 +224,15 @@ function drawBars(weeks, width, height) {
     ctx.setLineWidth(widthPt * scale);
     dashed.forEach(seg => { ctx.addPath(seg); ctx.strokePath(); });
   });
+  if (projected) {
+    // Point rose creux = temps présumé ; le point orange plein reste le temps déjà fait
+    const r = 2.8 * scale;
+    ctx.setFillColor(COLOR.bg);
+    ctx.fillEllipse(new Rect(projected.x - r - scale, projected.y - r - scale, (r + scale) * 2, (r + scale) * 2));
+    ctx.setStrokeColor(COLOR.chest);
+    ctx.setLineWidth(1.4 * scale);
+    ctx.strokeEllipse(new Rect(projected.x - r, projected.y - r, r * 2, r * 2));
+  }
   points.forEach((point, i) => {
     const r = (i === weeks.length - 1 ? 2.8 : 2) * scale;
     ctx.setFillColor(COLOR.bg);
