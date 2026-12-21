@@ -1,5 +1,5 @@
 {
-  "_aide": "Défi du week-end (samedi + dimanche de la semaine en cours) : target = nombre total de répétitions à cumuler ; names = noms d'exercices FitNotes (en minuscules) comptés, toutes séries de la journée additionnées.",
+  "_aide": "Défi du week-end (samedi + dimanche du dernier week-end (en cours, ou terminé du lundi au vendredi)) : target = nombre total de répétitions à cumuler ; names = noms d'exercices FitNotes (en minuscules) comptés, toutes séries de la journée additionnées.",
   "target": 1000,
   "names": ["push-up normal x1"]
 }

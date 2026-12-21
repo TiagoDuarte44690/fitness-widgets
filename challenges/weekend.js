@@ -4,7 +4,7 @@
 // ============================================================
 // FITNOTES - DÉFI DU WEEK-END
 // Cumul de toutes les répétitions des séries « push-up normal x1 » du samedi et du dimanche
-// de la semaine en cours. Réglages : challenges/config/weekend.json.
+// du dernier week-end (en cours ou terminé). Réglages : challenges/config/weekend.json.
 // ============================================================
 
 const RAW_BASE = "https://raw.githubusercontent.com/TiagoDuarte44690/fitness-widgets/main/";
@@ -79,7 +79,8 @@ async function getData() {
   if (Object.values(col).some(i => i < 0)) throw new Error("Colonnes manquantes : Date, Exercise, Reps.");
 
   const today = D.isoOf(new Date());
-  const monday = D.mondayOf(today);
+  // Week-end en cours (samedi/dimanche) ; du lundi au vendredi, le dernier week-end terminé reste affiché
+  const monday = D.dayIndex(today) >= 5 ? D.mondayOf(today) : D.addDays(D.mondayOf(today), -7);
   const days = [D.addDays(monday, 5), D.addDays(monday, 6)].map(date => ({ date, reps: 0, sets: 0 }));
   for (const row of rows) {
     const day = days.find(d => d.date === String(row[col.date] || "").trim());
