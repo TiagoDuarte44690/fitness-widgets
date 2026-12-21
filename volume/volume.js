@@ -225,7 +225,7 @@ function drawBars(weeks, width, height) {
     dashed.forEach(seg => { ctx.addPath(seg); ctx.strokePath(); });
   });
   if (projected) {
-    // Point rose creux = temps présumé ; le point orange plein reste le temps déjà fait
+    // Point rose creux = temps de la semaine (fait + prévu) ; il suit les ajouts et suppressions de séances
     const r = 2.8 * scale;
     ctx.setFillColor(COLOR.bg);
     ctx.fillEllipse(new Rect(projected.x - r - scale, projected.y - r - scale, (r + scale) * 2, (r + scale) * 2));
@@ -234,6 +234,7 @@ function drawBars(weeks, width, height) {
     ctx.strokeEllipse(new Rect(projected.x - r, projected.y - r, r * 2, r * 2));
   }
   points.forEach((point, i) => {
+    if (projected && i === points.length - 1) return;  // un seul point pour la semaine en cours
     const r = (i === weeks.length - 1 ? 2.8 : 2) * scale;
     ctx.setFillColor(COLOR.bg);
     ctx.fillEllipse(new Rect(point.x - r - scale, point.y - r - scale, (r + scale) * 2, (r + scale) * 2));
