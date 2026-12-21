@@ -3,6 +3,6 @@
   "exercises": [
     { "title": "TRACTIONS", "palier": "^pull-?up( x(?!1$)\\d+)?$", "max": "^pull-?up x1$", "target": 60 },
     { "title": "DIPS", "palier": "^dips?( x(?!1$)\\d+)?$", "max": "^dips? x1$", "target": 110 },
-    { "title": "POMPES", "palier": "^push-?up normal( x(?!1$)\\d+)?$", "max": "^push-?up normal x1$", "target": 130 }
+    { "title": "POMPES", "palier": "^push-?up (normal|large)( x(?!1$)\\d+)?$", "max": "^push-?up normal x1$", "target": 130 }
   ]
 }
