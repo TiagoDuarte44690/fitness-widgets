@@ -2,19 +2,9 @@
 // icon-color: green; icon-glyph: tachometer-alt;
 
 // ============================================================
-// FITNESS - CHARGE (petit widget)
+// FITNESS - CHARGE
 // Ratio : charge des 7 derniers jours / moyenne hebdomadaire
 // des 28 derniers jours.
-//
-// Anneau segmenté :
-// - Cyan : charge faible
-// - Vert : charge optimale
-// - Jaune : vigilance
-// - Orange : charge élevée
-// - Rouge : charge très élevée
-//
-// Centre : écart en % par rapport à la charge habituelle.
-// Point blanc : dernier segment coloré.
 // ============================================================
 
 const RAW_BASE =
@@ -82,7 +72,7 @@ async function importJson(path) {
 }
 
 // ============================================================
-// DESIGN
+// COULEURS
 // ============================================================
 
 const COLOR = {
@@ -113,8 +103,14 @@ const RING = {
 
   gap: 1.5,
   thickness: 12,
-  margin: 3
+  margin: 3,
+
+  dotRadius: 2.4,
+  dotOffset: 4.5
 };
+
+// Raccourci Apple vide pour neutraliser le clic.
+const NOOP_SHORTCUT = "Rien";
 
 // ============================================================
 // RÉCUPÉRATION DE LA CHARGE
@@ -220,9 +216,7 @@ function formatPercent(ratio) {
 
   if (percent > 0) return `+${percent}%`;
 
-  if (percent < 0) return `${percent}%`;
-
-  return "0%";
+  return `${percent}%`;
 }
 
 // ============================================================
@@ -249,17 +243,13 @@ function sector(cx, cy, rOut, rIn, from, to) {
   for (let i = 0; i <= steps; i++) {
     const angle = from + (to - from) * i / steps;
 
-    points.push(
-      pointAt(cx, cy, rOut, angle)
-    );
+    points.push(pointAt(cx, cy, rOut, angle));
   }
 
   for (let i = steps; i >= 0; i--) {
     const angle = from + (to - from) * i / steps;
 
-    points.push(
-      pointAt(cx, cy, rIn, angle)
-    );
+    points.push(pointAt(cx, cy, rIn, angle));
   }
 
   const path = new Path();
@@ -271,7 +261,7 @@ function sector(cx, cy, rOut, rIn, from, to) {
 }
 
 // ============================================================
-// DESSIN DU WIDGET
+// DESSIN DE LA JAUGE
 // ============================================================
 
 function drawRing(d, size) {
@@ -298,16 +288,16 @@ function drawRing(d, size) {
   // ----------------------------------------------------------
 
   if (d.ratio === null) {
-    ctx.setFont(Font.boldSystemFont(14 * scale));
+    ctx.setFont(Font.boldSystemFont(16 * scale));
     ctx.setTextColor(COLOR.muted);
 
     ctx.drawTextInRect(
       "N/D",
       new Rect(
         0,
-        c - 10 * scale,
+        c - 12 * scale,
         px,
-        22 * scale
+        26 * scale
       )
     );
 
@@ -315,7 +305,7 @@ function drawRing(d, size) {
   }
 
   // ----------------------------------------------------------
-  // Nombre de segments remplis
+  // Calcul du remplissage
   // ----------------------------------------------------------
 
   const ratio = Math.max(0, d.ratio);
@@ -360,8 +350,8 @@ function drawRing(d, size) {
   }
 
   // ----------------------------------------------------------
-  // Point blanc à l'intérieur de l'anneau
-  // Aligné exactement sur le dernier segment coloré
+  // Point blanc à l'intérieur du cercle
+  // Aligné sur le dernier segment coloré
   // ----------------------------------------------------------
 
   if (filled > 0) {
@@ -370,10 +360,10 @@ function drawRing(d, size) {
     const angle =
       RING.start + (lastIndex + 0.5) * step;
 
-    const dotRadius = 2.4 * scale;
+    const dotRadius = RING.dotRadius * scale;
 
     const dotDistance =
-      rIn - 4.5 * scale;
+      rIn - RING.dotOffset * scale;
 
     const p = pointAt(
       c,
@@ -402,7 +392,7 @@ function drawRing(d, size) {
   const label = statusLabel(ratio);
   const percent = formatPercent(ratio);
 
-  const line = (text, font, color, y, h) => {
+  function line(text, font, color, y, h) {
     ctx.setFont(font);
     ctx.setTextColor(color);
 
@@ -415,9 +405,9 @@ function drawRing(d, size) {
         h
       )
     );
-  };
+  }
 
-  // Statut de la charge
+  // Statut
 
   line(
     label,
@@ -427,7 +417,7 @@ function drawRing(d, size) {
     19 * scale
   );
 
-  // Écart par rapport à la charge habituelle
+  // Pourcentage
 
   line(
     percent,
@@ -462,21 +452,21 @@ async function main() {
   w.backgroundColor = COLOR.bg;
   w.setPadding(10, 10, 10, 10);
 
+  // Action neutre sur l'ensemble du widget.
+  w.url =
+    "shortcuts://run-shortcut?name=" +
+    encodeURIComponent(NOOP_SHORTCUT);
+
   try {
     const d = await getLoad();
-
-    // Stack couvrant la zone du widget
 
     const body = w.addStack();
 
     body.layoutVertically();
     body.centerAlignContent();
 
-    // Action invisible : ne pas ouvrir le script
-
-    if (typeof body.setAction === "function") {
-      body.setAction("", { id: "noop" });
-    }
+    // Même action sur le stack.
+    body.url = w.url;
 
     const img = body.addImage(
       drawRing(d, RING.size)
@@ -502,7 +492,7 @@ async function main() {
     t.textColor = COLOR.white;
   }
 
-  if (config runsInWidget) {
+  if (config.runsInWidget) {
     Script.setWidget(w);
   } else {
     await w.presentSmall();
