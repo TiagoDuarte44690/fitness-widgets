@@ -40,7 +40,9 @@
     "doigts": {
       "label": "Force des doigts", "short": "Doigts", "group": "Musculation",
       "detect": [
-        { "credit": 1, "all": [ { "exercise": "(doigts?|finger|hangboard|campus)", "sets": 3 } ] }
+        { "credit": 1, "all": [ { "exercise": "(doigts?|finger|hangboard|campus)", "sets": 3 } ] },
+        { "credit": 1, "all": [ { "exercise": "^poutre", "sets": 3 } ] },
+        { "credit": 1, "all": [ { "exercise": "^(plat|crois[ée]s?)$", "sets": 3 } ] }
       ]
     },
     "souplesse": {
