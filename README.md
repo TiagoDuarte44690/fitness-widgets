@@ -12,7 +12,7 @@ Chaque widget est lancé par un mini-script (`loader/Loader.js`) qui utilise une
 | `volume/` | Volume d'entraînement par semaine (charge = durée × coefficient) | `config/volume.json` : coefficients d'intensité, durées par défaut, nombre de mois affichés (`monthsShown`) |
 | `repartition/` | Répartition des séries par groupe musculaire | `config/repartition.json` : catégories, libellés, couleurs |
 | `challenges/` | Challenges hebdomadaires (tractions, dips, pompes) ; `weekend.js` : défi de 1000 pompes sur le week-end ; `palier.js` : palier de lest en cours (4 × cible) ; `maximum.js` : records x1 au lest du palier | `config/challenges.json` : progression visée, exercices ; `config/weekend.json` : objectif et exercice du défi ; `config/palier.json` : cibles et pas de lest ; `config/maximum.json` : cibles des maximums |
-| `regularite/` | Sept carrés lundi → dimanche : teinte selon la fréquence habituelle du jour sur 3 semaines ; `mois.js` : petit anneau avec un segment par jour du mois et le temps cumulé au centre | aucun (`WEEKS_SHOWN` dans le script) |
+| `regularite/` | Sept carrés lundi → dimanche : teinte selon la fréquence habituelle du jour sur 3 semaines ; `mois.js` : petit anneau avec un segment par jour du mois et le temps cumulé au centre ; `charge.js` : anneau du ratio charge 7 j / 28 j | aucun (`WEEKS_SHOWN` dans le script) |
 | `shared/` | Lecture de l'export FitNotes et moteurs de calcul (quotas, récupération, recommandation, charge) | `config/detection.json` : reconnaissance des séances ; `config/source.json` : nom du signet Scriptable |
 
 Les fichiers JSON contiennent un champ `_aide` qui explique leurs paramètres. Une erreur de JSON ou une
