@@ -81,7 +81,7 @@ const COLOR = {
   red: new Color("#FF2E2E"),
   purple: new Color("#A355FF")
 };
-const PRIORITY_COLOR = { 1: COLOR.pink, 2: COLOR.cyan, 3: COLOR.muted };
+const PRIORITY_COLOR = { 0: COLOR.pink, 1: COLOR.pink, 2: COLOR.cyan, 3: COLOR.muted };
 
 // Largeurs fixes, alignées sur les autres widgets
 const CONTENT_W = 310;
