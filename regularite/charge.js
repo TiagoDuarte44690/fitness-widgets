@@ -90,18 +90,17 @@ const RING = {
 
   start: 225,
   span: 270,
-
   maxRatio: 2,
 
   gap: 1.5,
-  thickness: 12,
+  thickness: 11,
   margin: 3,
 
-  dotRadius: 2.8,
-  dotOffset: 5
+  dotRadius: 2.2,
+  dotOffset: 3.5
 };
 
-// Scriptable vide utilisé pour neutraliser les clics.
+// Action invisible sur tout le widget
 const NOOP_URL = "scriptable:///run?scriptName=Noop";
 
 // ============================================================
@@ -273,7 +272,6 @@ function drawRing(d, size) {
   const rIn = rOut - RING.thickness * scale;
 
   const step = RING.span / RING.segments;
-  const gap = RING.gap;
 
   // ----------------------------------------------------------
   // Aucun historique disponible
@@ -319,9 +317,9 @@ function drawRing(d, size) {
   // ----------------------------------------------------------
 
   for (let i = 0; i < RING.segments; i++) {
-    const from = RING.start + i * step + gap / 2;
+    const from = RING.start + i * step + RING.gap / 2;
 
-    const to = RING.start + (i + 1) * step - gap / 2;
+    const to = RING.start + (i + 1) * step - RING.gap / 2;
 
     const segmentRatio =
       ((i + 0.5) / RING.segments) * RING.maxRatio;
@@ -340,8 +338,7 @@ function drawRing(d, size) {
   }
 
   // ----------------------------------------------------------
-  // Point blanc à l'intérieur du cercle
-  // Aligné sur le dernier segment coloré
+  // Point blanc intérieur
   // ----------------------------------------------------------
 
   if (filled > 0) {
@@ -382,46 +379,57 @@ function drawRing(d, size) {
   const label = statusLabel(ratio);
   const percent = formatPercent(ratio);
 
-  function line(text, font, color, y, h) {
+  function line(text, font, color, y, h, width) {
     ctx.setFont(font);
     ctx.setTextColor(color);
 
     ctx.drawTextInRect(
       text,
       new Rect(
-        8 * scale,
+        c - width / 2,
         y,
-        px - 16 * scale,
+        width,
         h
       )
     );
   }
 
+  // Taille adaptée à la longueur du statut
+  const labelSize =
+    label.length > 9 ? 10 :
+    label.length > 7 ? 12 : 14;
+
   // Statut
   line(
     label,
-    Font.heavySystemFont(14 * scale),
+    Font.heavySystemFont(labelSize * scale),
     color,
-    c - 28 * scale,
-    19 * scale
+    c - 27 * scale,
+    16 * scale,
+    94 * scale
   );
 
   // Pourcentage
+  const percentSize =
+    percent.length > 4 ? 25 : 30;
+
   line(
     percent,
-    Font.heavySystemFont(29 * scale),
+    Font.heavySystemFont(percentSize * scale),
     COLOR.white,
     c - 10 * scale,
-    36 * scale
+    35 * scale,
+    100 * scale
   );
 
   // Légende
   line(
     "VS HABITUELLE",
-    Font.boldSystemFont(8 * scale),
+    Font.boldSystemFont(7 * scale),
     COLOR.muted,
-    c + 22 * scale,
-    12 * scale
+    c + 26 * scale,
+    10 * scale,
+    82 * scale
   );
 
   return ctx.getImage();
@@ -441,7 +449,7 @@ async function main() {
   w.backgroundColor = COLOR.bg;
   w.setPadding(10, 10, 10, 10);
 
-  // Action invisible sur tout le widget.
+  // Action invisible sur tout le widget
   w.url = NOOP_URL;
 
   try {
