@@ -2,9 +2,7 @@
 // icon-color: green; icon-glyph: tachometer-alt;
 
 // ============================================================
-// FITNESS - CHARGE
-// Ratio : charge des 7 derniers jours / moyenne hebdomadaire
-// des 28 derniers jours.
+// FITNESS - CHARGE D'ENTRAÎNEMENT
 // ============================================================
 
 const RAW_BASE =
@@ -58,17 +56,11 @@ async function importRemote(path) {
 }
 
 async function importJson(path) {
-  return JSON.parse(
-    await fetchRepo(path, text => {
-      try {
-        JSON.parse(text);
-      } catch (error) {
-        throw new Error(
-          "JSON invalide dans " + path + " : " + error.message
-        );
-      }
-    })
-  );
+  const text = await fetchRepo(path, value => {
+    JSON.parse(value);
+  });
+
+  return JSON.parse(text);
 }
 
 // ============================================================
@@ -89,7 +81,7 @@ const COLOR = {
 };
 
 // ============================================================
-// PARAMÈTRES DE L'ANNEAU
+// PARAMÈTRES DE LA JAUGE
 // ============================================================
 
 const RING = {
@@ -105,12 +97,12 @@ const RING = {
   thickness: 12,
   margin: 3,
 
-  dotRadius: 2.4,
-  dotOffset: 4.5
+  dotRadius: 2.8,
+  dotOffset: 5
 };
 
-// Raccourci Apple vide pour neutraliser le clic.
-const NOOP_SHORTCUT = "Rien";
+// Scriptable vide utilisé pour neutraliser les clics.
+const NOOP_URL = "scriptable:///run?scriptName=Noop";
 
 // ============================================================
 // RÉCUPÉRATION DE LA CHARGE
@@ -214,9 +206,9 @@ function statusLabel(ratio) {
 function formatPercent(ratio) {
   const percent = Math.round((ratio - 1) * 100);
 
-  if (percent > 0) return `+${percent}%`;
-
-  return `${percent}%`;
+  return percent > 0
+    ? `+${percent}%`
+    : `${percent}%`;
 }
 
 // ============================================================
@@ -327,11 +319,9 @@ function drawRing(d, size) {
   // ----------------------------------------------------------
 
   for (let i = 0; i < RING.segments; i++) {
-    const from =
-      RING.start + i * step + gap / 2;
+    const from = RING.start + i * step + gap / 2;
 
-    const to =
-      RING.start + (i + 1) * step - gap / 2;
+    const to = RING.start + (i + 1) * step - gap / 2;
 
     const segmentRatio =
       ((i + 0.5) / RING.segments) * RING.maxRatio;
@@ -408,7 +398,6 @@ function drawRing(d, size) {
   }
 
   // Statut
-
   line(
     label,
     Font.heavySystemFont(14 * scale),
@@ -418,7 +407,6 @@ function drawRing(d, size) {
   );
 
   // Pourcentage
-
   line(
     percent,
     Font.heavySystemFont(29 * scale),
@@ -428,7 +416,6 @@ function drawRing(d, size) {
   );
 
   // Légende
-
   line(
     "VS HABITUELLE",
     Font.boldSystemFont(8 * scale),
@@ -445,17 +432,17 @@ function drawRing(d, size) {
 // ============================================================
 
 async function main() {
-  if (config.runsInApp) App.close();
+  if (config.runsInApp) {
+    App.close();
+  }
 
   const w = new ListWidget();
 
   w.backgroundColor = COLOR.bg;
   w.setPadding(10, 10, 10, 10);
 
-  // Action neutre sur l'ensemble du widget.
-  w.url =
-    "shortcuts://run-shortcut?name=" +
-    encodeURIComponent(NOOP_SHORTCUT);
+  // Action invisible sur tout le widget.
+  w.url = NOOP_URL;
 
   try {
     const d = await getLoad();
@@ -465,8 +452,7 @@ async function main() {
     body.layoutVertically();
     body.centerAlignContent();
 
-    // Même action sur le stack.
-    body.url = w.url;
+    body.url = NOOP_URL;
 
     const img = body.addImage(
       drawRing(d, RING.size)
