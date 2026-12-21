@@ -5,7 +5,7 @@
 //   "repartition/repartition.js", "challenges/challenges.js",
 //   "regularite/regularite.js", "objectif/objectif-precedente.js",
 //   "challenges/weekend.js", "challenges/palier.js"
-// Hors ligne, la dernière version téléchargée est utilisée.
+// Code remis en cache 15 min (rechargement rapide) ; hors ligne, la dernière version téléchargée est utilisée.
 // ============================================================
 
 const SCRIPT = "objectif/objectif.js";
@@ -15,7 +15,10 @@ try {
   const local = FileManager.local();
   const cache = local.joinPath(local.libraryDirectory(), "loader-" + SCRIPT.replace(/\//g, "_"));
   let code;
-  try {
+  if (local.fileExists(cache) && Date.now() - local.modificationDate(cache).getTime() < 15 * 60 * 1000) {
+    code = local.readString(cache);
+  }
+  if (code === undefined) try {
     const request = new Request(RAW_BASE + SCRIPT + "?t=" + Date.now());
     code = await request.loadString();
     if (request.response.statusCode !== 200) throw new Error("HTTP " + request.response.statusCode);
