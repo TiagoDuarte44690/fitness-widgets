@@ -6,16 +6,16 @@
     "gainage":   { "coef": 4 },
     "pinces":    { "coef": 1 },
     "doigts":    { "coef": 2 },
-    "souplesse": { "coef": 1 },
+    "souplesse": { "coef": 1.3 },
     "jambes":    { "coef": 3, "repLoad": 1 },
     "maximum":   { "coef": 5, "repLoad": 0.5 },
     "muscleup":  { "coef": 5, "duration": 20, "repLoad": 5 }
   },
   "timed": {
-    "escalade_bloc": { "coef": 1, "fallbackMinutes": 90 },
-    "escalade_voie": { "coef": 0.8, "fallbackMinutes": 120 },
-    "pole":          { "coef": 1.5,   "fallbackMinutes": 70 },
-    "badminton":     { "coef": 1.5,   "fallbackMinutes": 90 }
+    "escalade_bloc": { "coef": 1.3, "fallbackMinutes": 90 },
+    "escalade_voie": { "coef": 1.04, "fallbackMinutes": 120 },
+    "pole":          { "coef": 1.95,   "fallbackMinutes": 70 },
+    "badminton":     { "coef": 1.95,   "fallbackMinutes": 90 }
   },
   "categories": {
     "_aide": "Répartition du graphique en deux segments : sport = groupes (voir shared/config/detection.json) comptés dans « Sport » (rose) ; tous les autres sont du renforcement (violet). Le volume total n'est pas modifié.",
