@@ -1,15 +1,15 @@
 {
-  "_aide": "repLoad (optionnel) : charge par répétition à la place de durée × coef, utilisé pour les séries x1 (Max) comptées au nombre de reps. Charge d'entraînement = durée × coef (unités arbitraires, pas une mesure physiologique). Les durées des séances de renforcement viennent de objectif/config/objectif.json ; une séance absente de ce fichier (comme muscleup) compte dans le volume seulement et sa durée est alors donnée ici (duration). Pour l'escalade et la pole dance, la durée vient de FitNotes ; si elle est absente (00:00), fallbackMinutes est utilisé.",
+  "_aide": "repLoad (optionnel) : charge par répétition à la place de durée × coef ; chaque rep est majorée par le poids ajouté (× (1 + lest / load.bodyWeightKg)). Sans reps exploitables, durée × coef est utilisé. Les activités chronométrées ou isométriques (gainage, souplesse, doigts, pinces, escalade) restent en durée × coef. Charge d'entraînement = durée × coef (unités arbitraires, pas une mesure physiologique). Les durées des séances de renforcement viennent de objectif/config/objectif.json ; une séance absente de ce fichier (comme muscleup) compte dans le volume seulement et sa durée est alors donnée ici (duration). Pour l'escalade et la pole dance, la durée vient de FitNotes ; si elle est absente (00:00), fallbackMinutes est utilisé.",
   "activities": {
-    "haut":      { "coef": 5 },
-    "biceps":    { "coef": 2 },
+    "haut":      { "coef": 5, "repLoad": 1 },
+    "biceps":    { "coef": 2, "repLoad": 0.25 },
     "gainage":   { "coef": 4 },
     "pinces":    { "coef": 1 },
     "doigts":    { "coef": 2 },
     "souplesse": { "coef": 1 },
-    "jambes":    { "coef": 3 },
+    "jambes":    { "coef": 3, "repLoad": 1 },
     "maximum":   { "coef": 5, "repLoad": 0.5 },
-    "muscleup":  { "coef": 5, "duration": 20 }
+    "muscleup":  { "coef": 5, "duration": 20, "repLoad": 5 }
   },
   "timed": {
     "escalade_bloc": { "coef": 1, "fallbackMinutes": 90 },
@@ -24,6 +24,6 @@
   "groups": ["Musculation", "Gainage", "Souplesse", "Escalade", "Pole dance", "Badminton"],
   "load": {
     "_aide": "monthsShown : nombre de mois affichés dans le graphique (converti en semaines). acuteDays / chronicDays : fenêtres de la charge récente et habituelle.",
-    "monthsShown": 4, "acuteDays": 7, "chronicDays": 28
+    "monthsShown": 4, "bodyWeightKg": 75, "acuteDays": 7, "chronicDays": 28
   }
 }
