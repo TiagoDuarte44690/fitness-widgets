@@ -4,7 +4,8 @@
 //   "objectif/objectif.js", "volume/volume.js",
 //   "repartition/repartition.js", "challenges/challenges.js",
 //   "regularite/regularite.js", "objectif/objectif-precedente.js",
-//   "challenges/weekend.js", "challenges/palier.js"
+//   "challenges/weekend.js", "challenges/palier.js",
+//   "challenges/maximum.js"
 // Aucun téléchargement si une copie existe : lance le script « Mise à jour » après un commit.
 // Hors ligne, la dernière version téléchargée est utilisée.
 // ============================================================
