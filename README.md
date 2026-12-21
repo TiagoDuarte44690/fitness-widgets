@@ -1,8 +1,8 @@
 # fitness-widgets
 
 Widgets Scriptable (iPhone) pour le suivi sportif à partir de l'export Excel de FitNotes.
-Chaque widget est lancé par un mini-script (`loader/Loader.js`) qui télécharge ce dépôt à chaque
-exécution : on modifie ici, les widgets se mettent à jour seuls (hors ligne, la dernière copie est utilisée).
+Chaque widget est lancé par un mini-script (`loader/Loader.js`) qui utilise une copie locale du dépôt
+(rapide, sans réseau). Après un commit, lancer le script `loader/Update.js` pour récupérer la nouvelle version.
 
 ## Structure
 
@@ -23,6 +23,7 @@ valeur invalide s'affiche directement dans le widget concerné.
 1. Scriptable > Réglages > Signets de fichiers : créer le signet `Data` (ou le nom de `shared/config/source.json`)
    vers le dossier qui contient l'export `Data.xlsx`.
 2. Créer un script par widget avec le contenu de `loader/Loader.js` en changeant la ligne `SCRIPT`.
+3. Créer un script `Update` avec le contenu de `loader/Update.js` (à lancer après chaque commit).
 
 ## Moteurs (shared/)
 

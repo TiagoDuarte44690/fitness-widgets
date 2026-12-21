@@ -47,8 +47,8 @@ const RAW_BASE = "https://raw.githubusercontent.com/TiagoDuarte44690/fitness-wid
 async function fetchRepo(path, check) {
   const local = FileManager.local();
   const cache = local.joinPath(local.libraryDirectory(), "repo-" + path.replace(/\//g, "_"));
-  // Copie récente (< 15 min) : pas de réseau, le widget s'affiche plus vite
-  if (local.fileExists(cache) && Date.now() - local.modificationDate(cache).getTime() < 15 * 60 * 1000) {
+  // Copie locale utilisée sans réseau ; elle est renouvelée par le script de mise à jour
+  if (local.fileExists(cache)) {
     return local.readString(cache);
   }
   let text;
