@@ -8,12 +8,12 @@
     "doigts":    { "coef": 2 },
     "souplesse": { "coef": 1 },
     "jambes":    { "coef": 3 },
-    "maximum":   { "coef": 0 },
+    "maximum":   { "coef": 5 },
     "muscleup":  { "coef": 5, "duration": 20 }
   },
   "timed": {
-    "escalade_bloc": { "coef": 2.5, "fallbackMinutes": 90 },
-    "escalade_voie": { "coef": 2,   "fallbackMinutes": 120 },
+    "escalade_bloc": { "coef": 1, "fallbackMinutes": 90 },
+    "escalade_voie": { "coef": 0.8, "fallbackMinutes": 120 },
     "pole":          { "coef": 1.5,   "fallbackMinutes": 70 },
     "badminton":     { "coef": 1.5,   "fallbackMinutes": 90 }
   },
