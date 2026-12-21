@@ -116,10 +116,13 @@ function newContext(width, height) {
 }
 
 // Barre de progression arrondie
-function drawBar(ratio, color, width, height) {
+function drawBar(ratio, color, width, height, plannedRatio = 0) {
   const { ctx, scale } = newContext(width, height);
   const w = width * scale, h = height * scale;
   roundedBar(ctx, 0, 0, w, h, COLOR.track);
+  // Séances prévues (jours à venir) : même couleur, transparente, derrière la part déjà faite
+  const planned = w * Math.min(Math.max(ratio + plannedRatio, 0), 1);
+  if (plannedRatio > 0 && planned > 0) roundedBar(ctx, 0, 0, Math.max(planned, h), h, new Color(color.hex, 0.4));
   const fill = w * Math.min(Math.max(ratio, 0), 1);
   if (fill > 0) roundedBar(ctx, 0, 0, Math.max(fill, h), h, color);
   return ctx.getImage();
@@ -200,11 +203,18 @@ function addQuotaTile(col, s) {
     time.lineLimit = 1;
     top.addSpacer(5);
   }
+  if (s.planned > 0) {
+    const plan = top.addText(`+${fmt(s.planned)}`);
+    plan.font = Font.systemFont(8);
+    plan.textColor = color;
+    plan.lineLimit = 1;
+    top.addSpacer(4);
+  }
   const val = top.addText(`${fmt(s.done)}/${fmt(s.quota)}`);
   val.font = Font.boldSystemFont(10.5);
   val.textColor = color;
   tile.addSpacer(4);
-  const bar = tile.addImage(drawBar(s.done / s.quota, color, TILE_BAR_W, 4));
+  const bar = tile.addImage(drawBar(s.done / s.quota, color, TILE_BAR_W, 4, (s.planned || 0) / s.quota));
   bar.imageSize = new Size(TILE_BAR_W, 4);
 }
 
@@ -319,8 +329,11 @@ async function main() {
     const realToday = E.D.isoOf(new Date());
     const today = globalThis.OBJECTIF_PREVIOUS_WEEK ? E.D.addDays(E.D.mondayOf(realToday), -1) : realToday;
     const table = await E.data.load(E.bookmark);
-    const { sessions } = E.H.build(table, E.cfg, today);
+    const { sessions, planned } = E.H.build(table, E.cfg, today);
     const states = E.Q.compute(E.cfg, sessions, today);
+    // Séances notées après aujourd'hui : part « prévue » de chaque quota de la semaine
+    const plannedStates = E.Q.compute(E.cfg, planned || [], today);
+    states.forEach((s, i) => { s.planned = plannedStates[i].done; });
     const recoveries = {};
     states.forEach(s => { recoveries[s.key] = E.R.status(E.cfg.activities[s.key], s.lastDate, today); });
     const { top } = E.K.rank(E.cfg, states, recoveries);
