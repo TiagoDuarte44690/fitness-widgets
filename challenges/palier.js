@@ -142,17 +142,17 @@ function addExercise(panel, item, sets) {
     return;
   }
   const color = item.validated ? C.green : C.pinkLight;
-  addText(head, ex.title, Font.blackSystemFont(12), item.validated ? C.green : C.white);
+  addText(head, ex.title, Font.blackSystemFont(13), item.validated ? C.green : C.white);
   head.addSpacer(6);
   addText(head, fmtKg(item.weight), Font.boldSystemFont(9), color);
   head.addSpacer();
   const avg = Math.round(item.avg * 10) / 10;
   addText(head, `${String(avg).replace(".", ",")} / ${ex.target}`, Font.boldSystemFont(10), color);
-  row.addSpacer(3);
+  row.addSpacer(2);
   const barWidth = 280;
   const bar = row.addImage(drawBar(item.avg / ex.target, barWidth, 5, item.validated ? C.green : C.pink));
   bar.imageSize = new Size(barWidth, 5);
-  row.addSpacer(3);
+  row.addSpacer(2);
   const info = row.addStack();
   const detail = Array.from({ length: sets }, (_, i) => item.top[i] === undefined ? "–" : item.top[i]).join(" · ");
   addText(info, detail, Font.semiboldSystemFont(8.5), C.muted);
@@ -175,10 +175,9 @@ function buildWidget(d) {
   panel.layoutVertically();
   panel.backgroundColor = C.card;
   panel.cornerRadius = 12;
-  panel.setPadding(10, 12, 10, 12);
-  addText(panel, "PALIER EN COURS", Font.blackSystemFont(14), C.pink);
-  d.exercises.forEach(item => {
-    panel.addSpacer(7);
+  panel.setPadding(12, 12, 12, 12);
+  d.exercises.forEach((item, i) => {
+    if (i > 0) panel.addSpacer(7);
     addExercise(panel, item, d.sets);
   });
   w.refreshAfterDate = new Date(Date.now() + 15 * 60000);
