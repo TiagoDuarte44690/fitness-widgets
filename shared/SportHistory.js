@@ -33,7 +33,7 @@ module.exports = function (D) {
   function build(table, cfg, today) {
     const col = name => table.headers.indexOf(name);
     const iDate = col("Date"), iExercise = col("Exercise"), iCategory = col("Category");
-    const iTime = col("Time"), iWarmup = col("Is Warmup");
+    const iTime = col("Time"), iWarmup = col("Is Warmup"), iReps = col("Reps");
     if (iDate < 0 || iExercise < 0 || iCategory < 0) {
       throw new Error("Colonnes FitNotes manquantes : Date, Exercise, Category.");
     }
@@ -50,6 +50,7 @@ module.exports = function (D) {
       byDay.get(date).push({
         exercise: String(row[iExercise] || "").trim(),
         category: String(row[iCategory] || "").trim(),
+        reps: iReps >= 0 ? Math.max(0, Math.floor(Number(String(row[iReps]).replace(",", ".")) || 0)) : 0,
         minutes: iTime >= 0 ? parseMinutes(row[iTime]) : 0
       });
     }
@@ -64,9 +65,17 @@ module.exports = function (D) {
             rows.filter(row => joker.exercise.test(row.exercise)).length >= joker.sets);
           const bonusMinutes = jokers.reduce((sum, joker) => sum + joker.minutes, 0);
           const minutes = activity.duration * credit + bonusMinutes;
+          // repLoad : charge à la répétition (séries x1 comptées au nombre de reps) à la place de durée × coef
+          let load = minutes * activity.coef;
+          if (activity.repLoad > 0) {
+            const reps = rows
+              .filter(row => activity.detect.some(rule => rule.all.some(req => req.exercise.test(row.exercise))))
+              .reduce((sum, row) => sum + row.reps, 0);
+            load = reps * activity.repLoad;
+          }
           all.push({
             date, key, kind: "strength", credit, minutes, bonusMinutes, estimated: false,
-            group: activity.group, load: minutes * activity.coef
+            group: activity.group, load
           });
         }
       }

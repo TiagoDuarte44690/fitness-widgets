@@ -1,5 +1,5 @@
 {
-  "_aide": "Charge d'entraînement = durée × coef (unités arbitraires, pas une mesure physiologique). Les durées des séances de renforcement viennent de objectif/config/objectif.json ; une séance absente de ce fichier (comme muscleup) compte dans le volume seulement et sa durée est alors donnée ici (duration). Pour l'escalade et la pole dance, la durée vient de FitNotes ; si elle est absente (00:00), fallbackMinutes est utilisé.",
+  "_aide": "repLoad (optionnel) : charge par répétition à la place de durée × coef, utilisé pour les séries x1 (Max) comptées au nombre de reps. Charge d'entraînement = durée × coef (unités arbitraires, pas une mesure physiologique). Les durées des séances de renforcement viennent de objectif/config/objectif.json ; une séance absente de ce fichier (comme muscleup) compte dans le volume seulement et sa durée est alors donnée ici (duration). Pour l'escalade et la pole dance, la durée vient de FitNotes ; si elle est absente (00:00), fallbackMinutes est utilisé.",
   "activities": {
     "haut":      { "coef": 5 },
     "biceps":    { "coef": 2 },
@@ -8,7 +8,7 @@
     "doigts":    { "coef": 2 },
     "souplesse": { "coef": 1 },
     "jambes":    { "coef": 3 },
-    "maximum":   { "coef": 5 },
+    "maximum":   { "coef": 5, "repLoad": 0.5 },
     "muscleup":  { "coef": 5, "duration": 20 }
   },
   "timed": {

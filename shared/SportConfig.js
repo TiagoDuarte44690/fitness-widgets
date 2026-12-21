@@ -44,6 +44,7 @@ module.exports = function build({ detection, objectif, volume }) {
       duration: number(plan.duration, tracked ? `${key}.duration` : `${key}.duration (volume.json)`, 1),
       recoveryHours: number(plan.recoveryHours, `${key}.recoveryHours`, 0),
       coef: number(intensity.coef, `${key}.coef`, 0),
+      repLoad: intensity.repLoad === undefined ? 0 : number(intensity.repLoad, `${key}.repLoad`, 0),
       detect: base.detect.map(rule => ({
         credit: number(rule.credit, `${key}.detect.credit`, 0.01),
         all: rule.all.map(req => ({
