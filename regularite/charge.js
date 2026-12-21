@@ -11,8 +11,13 @@
 const RAW_BASE =
   "https://raw.githubusercontent.com/TiagoDuarte44690/fitness-widgets/main/";
 
+// ============================================================
+// CACHE ET CHARGEMENT
+// ============================================================
+
 async function fetchRepo(path, check) {
   const local = FileManager.local();
+
   const cache = local.joinPath(
     local.libraryDirectory(),
     "repo-" + path.replace(/\//g, "_")
@@ -22,14 +27,20 @@ async function fetchRepo(path, check) {
     return local.readString(cache);
   }
 
-  const request = new Request(RAW_BASE + path + "?t=" + Date.now());
+  const request = new Request(
+    RAW_BASE + path + "?t=" + Date.now()
+  );
+
   const text = await request.loadString();
 
   if (request.response.statusCode !== 200) {
-    throw new Error("HTTP " + request.response.statusCode);
+    throw new Error(
+      "HTTP " + request.response.statusCode + " : " + path
+    );
   }
 
   if (check) check(text);
+
   local.writeString(cache, text);
 
   return text;
@@ -37,40 +48,44 @@ async function fetchRepo(path, check) {
 
 async function importRemote(path) {
   const module = { exports: {} };
-  new Function("module", "exports", await fetchRepo(path))(
-    module, module.exports
+
+  const code = await fetchRepo(path);
+
+  new Function("module", "exports", code)(
+    module,
+    module.exports
   );
+
   return module.exports;
 }
 
 async function importJson(path) {
-  return JSON.parse(await fetchRepo(path, text => {
+  const text = await fetchRepo(path, text => {
     try {
       JSON.parse(text);
     } catch (error) {
-      throw new Error("JSON invalide : " + path);
+      throw new Error(
+        "JSON invalide : " + path
+      );
     }
-  }));
+  });
+
+  return JSON.parse(text);
 }
 
 // ============================================================
-// CONFIGURATION
+// COULEURS ET CONFIGURATION
 // ============================================================
 
 const COLOR = {
   bg: new Color("#0B0813"),
   white: new Color("#FFFFFF"),
   muted: new Color("#988FB2"),
-  track: new Color("#2D2345"),
-
-  blue: new Color("#00D2FF"),
-  green: new Color("#2EE59D"),
-  yellow: new Color("#E8D34D"),
-  orange: new Color("#FF9800"),
-  red: new Color("#FF404C")
+  track: new Color("#2D2345")
 };
 
 const MAX_RATIO = 2;
+
 const SEGMENTS = 40;
 
 const START = 135;
@@ -78,11 +93,31 @@ const SPAN = 270;
 
 // Zones fixes du cadran
 const ZONES = [
-  { max: 0.8, color: COLOR.blue, label: "FAIBLE" },
-  { max: 1.1, color: COLOR.green, label: "NORMALE" },
-  { max: 1.3, color: COLOR.yellow, label: "SOUTENUE" },
-  { max: 1.5, color: COLOR.orange, label: "IMPORTANTE" },
-  { max: Infinity, color: COLOR.red, label: "ÉLEVÉE" }
+  {
+    max: 0.8,
+    hex: "#00D2FF",
+    label: "FAIBLE"
+  },
+  {
+    max: 1.1,
+    hex: "#2EE59D",
+    label: "NORMALE"
+  },
+  {
+    max: 1.3,
+    hex: "#E8D34D",
+    label: "SOUTENUE"
+  },
+  {
+    max: 1.5,
+    hex: "#FF9800",
+    label: "IMPORTANTE"
+  },
+  {
+    max: Infinity,
+    hex: "#FF404C",
+    label: "ÉLEVÉE"
+  }
 ];
 
 function getZone(ratio) {
@@ -96,8 +131,15 @@ function getZone(ratio) {
 
 async function getLoad() {
   const [
-    build, detection, objectif, volume,
-    source, D, history, load, data
+    build,
+    detection,
+    objectif,
+    volume,
+    source,
+    D,
+    history,
+    load,
+    data
   ] = await Promise.all([
     importRemote("shared/SportConfig.js"),
     importJson("shared/config/detection.json"),
@@ -110,30 +152,49 @@ async function getLoad() {
     importRemote("shared/FitNotesData.js")
   ]);
 
-  const cfg = build({ detection, objectif, volume });
+  const cfg = build({
+    detection,
+    objectif,
+    volume
+  });
+
   const today = D.isoOf(new Date());
 
   const table = await data.load(source.bookmark);
 
-  const { sessions, planned } =
-    history(D).build(table, cfg, today);
+  const {
+    sessions,
+    planned
+  } = history(D).build(table, cfg, today);
 
-  const { acute, chronicWeekly, ratio } =
-    load(D).acuteChronic(cfg, sessions, today);
+  const {
+    acute,
+    chronicWeekly,
+    ratio
+  } = load(D).acuteChronic(cfg, sessions, today);
 
   const end = D.addDays(today, cfg.load.acuteDays);
 
   const ahead = (planned || [])
     .filter(s => s.date > today && s.date <= end)
-    .reduce((t, s) => t + s.load, 0);
+    .reduce((t, s) => t + (s.load || 0), 0);
+
+  const valid =
+    chronicWeekly > 0 &&
+    ratio !== null &&
+    Number.isFinite(ratio);
 
   return {
-    ratio,
+    ratio: valid ? ratio : null,
+
     acute,
+
     chronicWeekly,
-    projected: chronicWeekly > 0
+
+    projected: valid
       ? (acute + ahead) / chronicWeekly
       : null,
+
     hasPlanned: ahead > 0
   };
 }
@@ -152,18 +213,25 @@ function formatDelta(ratio) {
 
 function angle(ratio) {
   return START + SPAN *
-    Math.min(Math.max(ratio, 0), MAX_RATIO) / MAX_RATIO;
+    Math.min(
+      Math.max(ratio, 0),
+      MAX_RATIO
+    ) / MAX_RATIO;
 }
 
 // ============================================================
-// GÉOMÉTRIE DE L'ANNEAU
+// GÉOMÉTRIE DES SEGMENTS
 // ============================================================
 
 function sector(cx, cy, rOut, rIn, from, to) {
-  const steps = Math.max(3, Math.ceil((to - from) / 2));
+  const steps = Math.max(
+    3,
+    Math.ceil((to - from) / 2)
+  );
 
   const at = (r, deg) => {
     const rad = deg * Math.PI / 180;
+
     return new Point(
       cx + r * Math.cos(rad),
       cy + r * Math.sin(rad)
@@ -172,15 +240,22 @@ function sector(cx, cy, rOut, rIn, from, to) {
 
   const points = [];
 
+  // Bord extérieur
   for (let i = 0; i <= steps; i++) {
-    points.push(at(rOut, from + (to - from) * i / steps));
+    points.push(
+      at(rOut, from + (to - from) * i / steps)
+    );
   }
 
+  // Bord intérieur
   for (let i = steps; i >= 0; i--) {
-    points.push(at(rIn, from + (to - from) * i / steps));
+    points.push(
+      at(rIn, from + (to - from) * i / steps)
+    );
   }
 
   const path = new Path();
+
   path.addLines(points);
   path.closeSubpath();
 
@@ -196,55 +271,82 @@ function drawRing(d, size) {
   const px = size * scale;
 
   const ctx = new DrawContext();
+
   ctx.size = new Size(px, px);
   ctx.opaque = false;
   ctx.respectScreenScale = false;
   ctx.setTextAlignedCenter();
 
   const c = px / 2;
+
   const rOut = c - 2 * scale;
   const rIn = rOut - 11 * scale;
 
   const slice = SPAN / SEGMENTS;
   const gap = 1.7;
 
-  const valid = d.ratio !== null &&
+  const valid =
+    d.ratio !== null &&
     Number.isFinite(d.ratio);
 
-  const currentAngle = valid ? angle(d.ratio) : START;
+  const currentAngle = valid
+    ? angle(d.ratio)
+    : START;
 
-  const projectedAngle = d.hasPlanned &&
+  const projectedAngle =
+    valid &&
+    d.hasPlanned &&
     Number.isFinite(d.projected)
       ? angle(d.projected)
       : currentAngle;
 
-  // Dessin de chaque segment
+  // ==========================================================
+  // SEGMENTS DE L'ANNEAU
+  // ==========================================================
+
   for (let i = 0; i < SEGMENTS; i++) {
     const from = START + i * slice + gap / 2;
+
     const to = START + (i + 1) * slice - gap / 2;
 
     const middle = (from + to) / 2;
-    const ratio = (middle - START) / SPAN * MAX_RATIO;
+
+    const ratio =
+      (middle - START) / SPAN * MAX_RATIO;
+
     const zone = getZone(ratio);
 
     let color = COLOR.track;
 
     if (valid && middle <= currentAngle) {
       // Charge déjà réalisée
-      color = zone.color;
-    } else if (valid && middle <= projectedAngle) {
-      // Charge prévue
-      color = new Color(zone.color.hex, 0.35);
+      color = new Color(zone.hex);
+
+    } else if (
+      valid &&
+      middle <= projectedAngle
+    ) {
+      // Charge prévisionnelle
+      color = new Color(zone.hex, 0.35);
     }
 
     ctx.setFillColor(color);
-    ctx.addPath(sector(c, c, rOut, rIn, from, to));
-    ctx.fill();
+
+    ctx.addPath(
+      sector(c, c, rOut, rIn, from, to)
+    );
+
+    // Important : fillPath(), et non fill()
+    ctx.fillPath();
   }
 
-  // Point blanc : position exacte de la charge actuelle
+  // ==========================================================
+  // REPÈRE BLANC : CHARGE ACTUELLE
+  // ==========================================================
+
   if (valid) {
     const rad = currentAngle * Math.PI / 180;
+
     const r = 2.2 * scale;
     const radius = rIn - 5 * scale;
 
@@ -252,19 +354,33 @@ function drawRing(d, size) {
     const y = c + radius * Math.sin(rad);
 
     ctx.setFillColor(COLOR.white);
-    ctx.fillEllipse(new Rect(x - r, y - r, r * 2, r * 2));
+
+    ctx.fillEllipse(
+      new Rect(
+        x - r,
+        y - r,
+        r * 2,
+        r * 2
+      )
+    );
   }
 
   // ==========================================================
-  // INFORMATIONS CENTRALES
+  // TEXTE CENTRAL
   // ==========================================================
 
   const line = (text, font, color, y, h) => {
     ctx.setFont(font);
     ctx.setTextColor(color);
+
     ctx.drawTextInRect(
       text,
-      new Rect(c - rIn, y, rIn * 2, h)
+      new Rect(
+        c - rIn,
+        y,
+        rIn * 2,
+        h
+      )
     );
   };
 
@@ -275,7 +391,7 @@ function drawRing(d, size) {
     line(
       zone.label,
       Font.heavySystemFont(16 * scale),
-      zone.color,
+      new Color(zone.hex),
       c - 25 * scale,
       22 * scale
     );
@@ -289,6 +405,7 @@ function drawRing(d, size) {
       29 * scale
     );
 
+    // Légende
     line(
       "VS HABITUELLE",
       Font.boldSystemFont(7 * scale),
@@ -298,6 +415,7 @@ function drawRing(d, size) {
     );
 
   } else {
+
     line(
       "—",
       Font.heavySystemFont(28 * scale),
@@ -326,6 +444,7 @@ async function main() {
   if (config.runsInApp) App.close();
 
   const w = new ListWidget();
+
   w.backgroundColor = COLOR.bg;
   w.setPadding(10, 10, 10, 10);
 
@@ -333,15 +452,24 @@ async function main() {
     const d = await getLoad();
 
     const body = w.addStack();
-    body.setAction("", { id: "noop" });
 
-    const img = body.addImage(drawRing(d, 135));
+    const img = body.addImage(
+      drawRing(d, 135)
+    );
+
     img.imageSize = new Size(135, 135);
 
-    w.refreshAfterDate = new Date(Date.now() + 30 * 60000);
+    w.refreshAfterDate = new Date(
+      Date.now() + 30 * 60000
+    );
 
   } catch (error) {
-    const t = w.addText("ERREUR\n" + String(error.message || error));
+    console.error(error);
+
+    const t = w.addText(
+      "ERREUR\n" + String(error.message || error)
+    );
+
     t.font = Font.systemFont(9);
     t.textColor = COLOR.white;
   }
