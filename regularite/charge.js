@@ -3,50 +3,102 @@
 
 // ============================================================
 // FITNESS - CHARGE (petit widget)
-// Ratio charge des 7 derniers jours / moyenne hebdomadaire des 28 derniers jours.
-// Anneau coloré selon la zone ; la part transparente ajoute les séances prévues dans les 7 jours à venir.
+// Anneau segmenté avec zones de charge fixes.
+// Centre : niveau de charge et écart à la charge habituelle.
+// Segments transparents : charge prévisionnelle.
 // ============================================================
 
-const RAW_BASE = "https://raw.githubusercontent.com/TiagoDuarte44690/fitness-widgets/main/";
+const RAW_BASE =
+  "https://raw.githubusercontent.com/TiagoDuarte44690/fitness-widgets/main/";
 
-// Télécharge un fichier du dépôt ; copie locale utilisée sans réseau (renouvelée par le script Update)
 async function fetchRepo(path, check) {
   const local = FileManager.local();
-  const cache = local.joinPath(local.libraryDirectory(), "repo-" + path.replace(/\//g, "_"));
-  if (local.fileExists(cache)) return local.readString(cache);
+  const cache = local.joinPath(
+    local.libraryDirectory(),
+    "repo-" + path.replace(/\//g, "_")
+  );
+
+  if (local.fileExists(cache)) {
+    return local.readString(cache);
+  }
+
   const request = new Request(RAW_BASE + path + "?t=" + Date.now());
   const text = await request.loadString();
-  if (request.response.statusCode !== 200) throw new Error("HTTP " + request.response.statusCode + " : " + path);
+
+  if (request.response.statusCode !== 200) {
+    throw new Error("HTTP " + request.response.statusCode);
+  }
+
   if (check) check(text);
   local.writeString(cache, text);
+
   return text;
 }
 
 async function importRemote(path) {
   const module = { exports: {} };
-  new Function("module", "exports", await fetchRepo(path))(module, module.exports);
+  new Function("module", "exports", await fetchRepo(path))(
+    module, module.exports
+  );
   return module.exports;
 }
 
 async function importJson(path) {
   return JSON.parse(await fetchRepo(path, text => {
-    try { JSON.parse(text); } catch (error) { throw new Error("JSON invalide dans " + path + " : " + error.message); }
+    try {
+      JSON.parse(text);
+    } catch (error) {
+      throw new Error("JSON invalide : " + path);
+    }
   }));
 }
+
+// ============================================================
+// CONFIGURATION
+// ============================================================
 
 const COLOR = {
   bg: new Color("#0B0813"),
   white: new Color("#FFFFFF"),
   muted: new Color("#988FB2"),
-  track: new Color("#2D2345")
+  track: new Color("#2D2345"),
+
+  blue: new Color("#00D2FF"),
+  green: new Color("#2EE59D"),
+  yellow: new Color("#E8D34D"),
+  orange: new Color("#FF9800"),
+  red: new Color("#FF404C")
 };
 
-// Zones du ratio : sous 0,8 sous-entraîné, jusqu'à 1,3 optimal, jusqu'à 1,5 attention, au-delà risque
-const zoneColor = r => r < 0.8 ? "#00D2FF" : r <= 1.3 ? "#2EE59D" : r <= 1.5 ? "#FF9800" : "#FF2E2E";
 const MAX_RATIO = 2;
+const SEGMENTS = 40;
+
+const START = 135;
+const SPAN = 270;
+
+// Zones fixes du cadran
+const ZONES = [
+  { max: 0.8, color: COLOR.blue, label: "FAIBLE" },
+  { max: 1.1, color: COLOR.green, label: "NORMALE" },
+  { max: 1.3, color: COLOR.yellow, label: "SOUTENUE" },
+  { max: 1.5, color: COLOR.orange, label: "IMPORTANTE" },
+  { max: Infinity, color: COLOR.red, label: "ÉLEVÉE" }
+];
+
+function getZone(ratio) {
+  return ZONES.find(z => ratio < z.max)
+    || ZONES[ZONES.length - 1];
+}
+
+// ============================================================
+// RÉCUPÉRATION DES DONNÉES
+// ============================================================
 
 async function getLoad() {
-  const [build, detection, objectif, volume, source, D, history, load, data] = await Promise.all([
+  const [
+    build, detection, objectif, volume,
+    source, D, history, load, data
+  ] = await Promise.all([
     importRemote("shared/SportConfig.js"),
     importJson("shared/config/detection.json"),
     importJson("objectif/config/objectif.json"),
@@ -57,97 +109,249 @@ async function getLoad() {
     importRemote("shared/SportLoad.js"),
     importRemote("shared/FitNotesData.js")
   ]);
+
   const cfg = build({ detection, objectif, volume });
   const today = D.isoOf(new Date());
+
   const table = await data.load(source.bookmark);
-  const { sessions, planned } = history(D).build(table, cfg, today);
-  const { acute, chronicWeekly, ratio } = load(D).acuteChronic(cfg, sessions, today);
+
+  const { sessions, planned } =
+    history(D).build(table, cfg, today);
+
+  const { acute, chronicWeekly, ratio } =
+    load(D).acuteChronic(cfg, sessions, today);
+
   const end = D.addDays(today, cfg.load.acuteDays);
-  const ahead = (planned || []).filter(s => s.date <= end).reduce((t, s) => t + s.load, 0);
+
+  const ahead = (planned || [])
+    .filter(s => s.date > today && s.date <= end)
+    .reduce((t, s) => t + s.load, 0);
+
   return {
-    ratio, chronicWeekly,
-    projected: chronicWeekly > 0 ? (acute + ahead) / chronicWeekly : null,
+    ratio,
+    acute,
+    chronicWeekly,
+    projected: chronicWeekly > 0
+      ? (acute + ahead) / chronicWeekly
+      : null,
     hasPlanned: ahead > 0
   };
 }
 
-const fmtRatio = r => (Math.round(r * 100) / 100).toFixed(2).replace(".", ",");
+// ============================================================
+// FORMATAGE
+// ============================================================
 
-// Secteur d'anneau en polygone (Path n'a pas d'arc) ; angles en degrés, 0 = haut, sens horaire
+function formatDelta(ratio) {
+  const delta = Math.round((ratio - 1) * 100);
+
+  if (delta === 0) return "Stable";
+
+  return (delta > 0 ? "+" : "") + delta + " %";
+}
+
+function angle(ratio) {
+  return START + SPAN *
+    Math.min(Math.max(ratio, 0), MAX_RATIO) / MAX_RATIO;
+}
+
+// ============================================================
+// GÉOMÉTRIE DE L'ANNEAU
+// ============================================================
+
 function sector(cx, cy, rOut, rIn, from, to) {
   const steps = Math.max(3, Math.ceil((to - from) / 2));
+
   const at = (r, deg) => {
-    const rad = (deg - 90) * Math.PI / 180;
-    return new Point(cx + r * Math.cos(rad), cy + r * Math.sin(rad));
+    const rad = deg * Math.PI / 180;
+    return new Point(
+      cx + r * Math.cos(rad),
+      cy + r * Math.sin(rad)
+    );
   };
+
   const points = [];
-  for (let i = 0; i <= steps; i++) points.push(at(rOut, from + (to - from) * i / steps));
-  for (let i = steps; i >= 0; i--) points.push(at(rIn, from + (to - from) * i / steps));
+
+  for (let i = 0; i <= steps; i++) {
+    points.push(at(rOut, from + (to - from) * i / steps));
+  }
+
+  for (let i = steps; i >= 0; i--) {
+    points.push(at(rIn, from + (to - from) * i / steps));
+  }
+
   const path = new Path();
   path.addLines(points);
   path.closeSubpath();
+
   return path;
 }
+
+// ============================================================
+// DESSIN DU CADRAN
+// ============================================================
 
 function drawRing(d, size) {
   const scale = Device.screenScale();
   const px = size * scale;
+
   const ctx = new DrawContext();
   ctx.size = new Size(px, px);
   ctx.opaque = false;
   ctx.respectScreenScale = false;
   ctx.setTextAlignedCenter();
+
   const c = px / 2;
   const rOut = c - 2 * scale;
-  const rIn = rOut - 12 * scale;
-  // Anneau de 270° (ouvert en bas), de 225° à 495°
-  const START = 225, SPAN = 270;
-  const angle = r => START + SPAN * Math.min(Math.max(r, 0), MAX_RATIO) / MAX_RATIO;
-  const fill = (from, to, color) => {
-    if (to - from < 0.5) return;
+  const rIn = rOut - 11 * scale;
+
+  const slice = SPAN / SEGMENTS;
+  const gap = 1.7;
+
+  const valid = d.ratio !== null &&
+    Number.isFinite(d.ratio);
+
+  const currentAngle = valid ? angle(d.ratio) : START;
+
+  const projectedAngle = d.hasPlanned &&
+    Number.isFinite(d.projected)
+      ? angle(d.projected)
+      : currentAngle;
+
+  // Dessin de chaque segment
+  for (let i = 0; i < SEGMENTS; i++) {
+    const from = START + i * slice + gap / 2;
+    const to = START + (i + 1) * slice - gap / 2;
+
+    const middle = (from + to) / 2;
+    const ratio = (middle - START) / SPAN * MAX_RATIO;
+    const zone = getZone(ratio);
+
+    let color = COLOR.track;
+
+    if (valid && middle <= currentAngle) {
+      // Charge déjà réalisée
+      color = zone.color;
+    } else if (valid && middle <= projectedAngle) {
+      // Charge prévue
+      color = new Color(zone.color.hex, 0.35);
+    }
+
     ctx.setFillColor(color);
     ctx.addPath(sector(c, c, rOut, rIn, from, to));
-    ctx.fillPath();
-  };
-  fill(START, START + SPAN, COLOR.track);
-  if (d.ratio === null) return ctx.getImage();
-  const color = new Color(zoneColor(d.ratio));
-  if (d.hasPlanned && d.projected !== null) {
-    fill(angle(d.ratio), angle(d.projected), new Color(zoneColor(d.projected), 0.4));
+    ctx.fill();
   }
-  fill(START, angle(d.ratio), color);
-  // Repère de la limite optimale (1,3)
-  const mark = angle(1.3);
-  fill(mark - 0.8, mark + 0.8, COLOR.white);
 
-  ctx.setFont(Font.heavySystemFont(26 * scale));
-  ctx.setTextColor(color);
-  ctx.drawTextInRect(fmtRatio(d.ratio), new Rect(c - rIn, c - 18 * scale, rIn * 2, 30 * scale));
-  ctx.setFont(Font.boldSystemFont(8 * scale));
-  ctx.setTextColor(COLOR.muted);
-  ctx.drawTextInRect("CHARGE", new Rect(c - rIn, c + 14 * scale, rIn * 2, 11 * scale));
+  // Point blanc : position exacte de la charge actuelle
+  if (valid) {
+    const rad = currentAngle * Math.PI / 180;
+    const r = 2.2 * scale;
+    const radius = rIn - 5 * scale;
+
+    const x = c + radius * Math.cos(rad);
+    const y = c + radius * Math.sin(rad);
+
+    ctx.setFillColor(COLOR.white);
+    ctx.fillEllipse(new Rect(x - r, y - r, r * 2, r * 2));
+  }
+
+  // ==========================================================
+  // INFORMATIONS CENTRALES
+  // ==========================================================
+
+  const line = (text, font, color, y, h) => {
+    ctx.setFont(font);
+    ctx.setTextColor(color);
+    ctx.drawTextInRect(
+      text,
+      new Rect(c - rIn, y, rIn * 2, h)
+    );
+  };
+
+  if (valid) {
+    const zone = getZone(d.ratio);
+
+    // Niveau de charge
+    line(
+      zone.label,
+      Font.heavySystemFont(16 * scale),
+      zone.color,
+      c - 25 * scale,
+      22 * scale
+    );
+
+    // Écart par rapport à la charge habituelle
+    line(
+      formatDelta(d.ratio),
+      Font.heavySystemFont(24 * scale),
+      COLOR.white,
+      c - 4 * scale,
+      29 * scale
+    );
+
+    line(
+      "VS HABITUELLE",
+      Font.boldSystemFont(7 * scale),
+      COLOR.muted,
+      c + 23 * scale,
+      10 * scale
+    );
+
+  } else {
+    line(
+      "—",
+      Font.heavySystemFont(28 * scale),
+      COLOR.muted,
+      c - 20 * scale,
+      35 * scale
+    );
+
+    line(
+      "SANS RÉFÉRENCE",
+      Font.boldSystemFont(8 * scale),
+      COLOR.muted,
+      c + 12 * scale,
+      12 * scale
+    );
+  }
+
   return ctx.getImage();
 }
 
+// ============================================================
+// WIDGET
+// ============================================================
+
 async function main() {
   if (config.runsInApp) App.close();
+
   const w = new ListWidget();
   w.backgroundColor = COLOR.bg;
   w.setPadding(10, 10, 10, 10);
+
   try {
     const d = await getLoad();
+
     const body = w.addStack();
     body.setAction("", { id: "noop" });
+
     const img = body.addImage(drawRing(d, 135));
     img.imageSize = new Size(135, 135);
+
     w.refreshAfterDate = new Date(Date.now() + 30 * 60000);
+
   } catch (error) {
     const t = w.addText("ERREUR\n" + String(error.message || error));
     t.font = Font.systemFont(9);
     t.textColor = COLOR.white;
   }
-  if (config.runsInWidget) Script.setWidget(w);
-  else await w.presentSmall();
+
+  if (config.runsInWidget) {
+    Script.setWidget(w);
+  } else {
+    await w.presentSmall();
+  }
+
   Script.complete();
 }
 
