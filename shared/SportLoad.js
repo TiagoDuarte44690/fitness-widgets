@@ -20,7 +20,7 @@ module.exports = function (D) {
       for (const s of inWeek) byGroup[s.group] = (byGroup[s.group] || 0) + s.load;
       result.push({
         monday, weekNum: D.isoWeek(monday), current: i === 0,
-        total: inWeek.reduce((t, s) => t + s.load, 0), count: inWeek.length, byGroup,
+        total: inWeek.reduce((t, s) => t + s.load, 0), minutes: inWeek.reduce((t, s) => t + (s.minutes || 0), 0), count: inWeek.length, byGroup,
         planned: plannedInWeek.reduce((t, s) => t + s.load, 0), plannedCount: plannedInWeek.length
       });
     }

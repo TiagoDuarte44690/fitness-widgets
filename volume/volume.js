@@ -91,7 +91,7 @@ async function getWeeks() {
   return load(D).weekly(cfg, sessions, today, weeksShown, planned).map(w => {
     const sport = Object.entries(w.byGroup).reduce((t, [group, v]) => sportGroups.has(group) ? t + v : t, 0);
     return {
-      weekNum: w.weekNum, monday: w.monday, volume: w.total, sessions: w.count, planned: w.planned,
+      weekNum: w.weekNum, monday: w.monday, volume: w.total, minutes: w.minutes, sessions: w.count, planned: w.planned,
       sport, strength: w.total - sport
     };
   });
@@ -173,6 +173,24 @@ function drawBars(weeks, width, height) {
     const label = "S" + String(w.weekNum).padStart(2, "0");
     ctx.drawTextInRect(label, new Rect(i * slot - slot / 2, chartBottom + gap, slot * 2, labelH));
   });
+  // Courbe du temps d'entraînement (échelle propre) : écart avec les barres = intensité
+  const maxMin = Math.max(...weeks.map(w => w.minutes || 0), 1);
+  const points = weeks.map((w, i) => new Point(
+    i * slot + slot / 2,
+    chartBottom - ((w.minutes || 0) / maxMin) * maxH
+  ));
+  const line = new Path();
+  line.move(points[0]);
+  points.slice(1).forEach(point => line.addLine(point));
+  ctx.setStrokeColor(COLOR.green);
+  ctx.setLineWidth(1.6 * scale);
+  ctx.addPath(line);
+  ctx.strokePath();
+  ctx.setFillColor(COLOR.green);
+  points.forEach((point, i) => {
+    const r = (i === weeks.length - 1 ? 2.4 : 1.6) * scale;
+    ctx.fillEllipse(new Rect(point.x - r, point.y - r, r * 2, r * 2));
+  });
   return ctx.getImage();
 }
 
@@ -197,7 +215,7 @@ function buildWidget(weeks, family) {
   titleCol.addSpacer(2);
   const legend = titleCol.addStack();
   legend.centerAlignContent();
-  [["RENFORCEMENT", COLOR.legs], ["SPORT", COLOR.chest]].forEach(([text, color], i) => {
+  [["RENFORCEMENT", COLOR.legs], ["SPORT", COLOR.chest], ["TEMPS", COLOR.green]].forEach(([text, color], i) => {
     if (i > 0) legend.addSpacer(8);
     const dot = legend.addStack();
     dot.size = new Size(6, 6);
