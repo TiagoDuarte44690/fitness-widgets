@@ -117,18 +117,37 @@ function drawBars(weeks, width, height) {
   ctx.setTextAlignedCenter();
 
   const max = Math.max(...weeks.map(w => w.volume + (w.planned || 0)), 1);
-  const axisW = 16 * scale;    // colonne de l'échelle de temps à gauche
+  const axisW = 20 * scale;    // colonne de l'échelle de temps à gauche
   const slot = (width * scale - axisW) / weeks.length;
   const barW = slot * 0.82;    // barres rapprochées
   const labelH = LABEL_HEIGHT * scale;
   const gap = 3 * scale;
   const chartTop = gap;
   const chartBottom = height * scale - labelH - gap;
-  const plotH = chartBottom - chartTop;
-  // Zone haute réservée à la courbe de temps, zone basse aux barres : elles ne se chevauchent pas
-  const lineH = plotH * 0.38;
-  const barsTop = chartTop + lineH + 4 * scale;
-  const maxH = chartBottom - barsTop;
+  const maxH = chartBottom - chartTop;
+
+  // Échelle de temps (heures) : 0h sur la même ligne de base que les barres
+  const maxMin = Math.max(...weeks.map(w => w.minutes || 0), 1);
+  const step = [1, 2, 5, 10, 20, 50].find(n => Math.ceil(maxMin / 60 / n) <= 3) || 50;
+  const topHours = Math.ceil(maxMin / 60 / step) * step;
+  const yOf = minutes => chartBottom - (minutes / (topHours * 60)) * maxH;
+  ctx.setFont(Font.semiboldSystemFont(6 * scale));
+  ctx.setTextAlignedRight();
+  ctx.setTextColor(COLOR.orange);
+  for (let h = 0; h <= topHours; h += step) {
+    const y = yOf(h * 60);
+    const grid = new Path();
+    for (let x = axisW; x < width * scale; x += 5 * scale) {
+      grid.move(new Point(x, y));
+      grid.addLine(new Point(Math.min(x + 2 * scale, width * scale), y));
+    }
+    ctx.setStrokeColor(h === 0 ? COLOR.muted : COLOR.border);
+    ctx.setLineWidth(0.6 * scale);
+    ctx.addPath(grid);
+    ctx.strokePath();
+    ctx.drawTextInRect(h + "h", new Rect(0, y - 4 * scale, axisW - 4 * scale, 8 * scale));
+  }
+  ctx.setTextAlignedCenter();
 
   weeks.forEach((w, i) => {
     const isCur = i === weeks.length - 1;
@@ -179,46 +198,32 @@ function drawBars(weeks, width, height) {
     const label = "S" + String(w.weekNum).padStart(2, "0");
     ctx.drawTextInRect(label, new Rect(axisW + i * slot - slot / 2, chartBottom + gap, slot * 2, labelH));
   });
-  // Courbe du temps d'entraînement : pointillés orange, échelle en heures sur la gauche
-  const maxMin = Math.max(...weeks.map(w => w.minutes || 0), 1);
-  const step = [1, 2, 5, 10, 20, 50].find(n => Math.ceil(maxMin / 60 / n) <= 2) || 50;
-  const topHours = Math.ceil(maxMin / 60 / step) * step;
-  const yOf = minutes => chartTop + lineH - (minutes / (topHours * 60)) * lineH;
-  ctx.setFont(Font.semiboldSystemFont(6 * scale));
-  ctx.setTextAlignedRight();
-  ctx.setTextColor(COLOR.orange);
-  for (let h = 0; h <= topHours; h += step) {
-    const y = yOf(h * 60);
-    ctx.setStrokeColor(COLOR.border);
-    ctx.setLineWidth(0.5 * scale);
-    const grid = new Path();
-    grid.move(new Point(axisW, y));
-    grid.addLine(new Point(width * scale, y));
-    ctx.addPath(grid);
-    ctx.strokePath();
-    ctx.drawTextInRect(h + "h", new Rect(0, y - 4 * scale, axisW - 3 * scale, 8 * scale));
-  }
-  ctx.setTextAlignedCenter();
+  // Courbe du temps : pointillés orange cerclés de sombre pour rester lisibles sur les barres
   const points = weeks.map((w, i) => new Point(axisW + i * slot + slot / 2, yOf(w.minutes || 0)));
-  ctx.setStrokeColor(COLOR.orange);
-  ctx.setLineWidth(1.4 * scale);
-  const dash = 3 * scale, hole = 2.5 * scale;
+  const dash = 3.5 * scale, hole = 2.5 * scale;
+  const dashed = [];
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1], b = points[i];
     const len = Math.hypot(b.x - a.x, b.y - a.y);
     const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
-    const path = new Path();
     for (let d = 0; d < len; d += dash + hole) {
       const e = Math.min(d + dash, len);
-      path.move(new Point(a.x + ux * d, a.y + uy * d));
-      path.addLine(new Point(a.x + ux * e, a.y + uy * e));
+      const seg = new Path();
+      seg.move(new Point(a.x + ux * d, a.y + uy * d));
+      seg.addLine(new Point(a.x + ux * e, a.y + uy * e));
+      dashed.push(seg);
     }
-    ctx.addPath(path);
-    ctx.strokePath();
   }
-  ctx.setFillColor(COLOR.orange);
+  [[COLOR.bg, 3.4], [COLOR.orange, 1.5]].forEach(([color, widthPt]) => {
+    ctx.setStrokeColor(color);
+    ctx.setLineWidth(widthPt * scale);
+    dashed.forEach(seg => { ctx.addPath(seg); ctx.strokePath(); });
+  });
   points.forEach((point, i) => {
-    const r = (i === weeks.length - 1 ? 2.4 : 1.8) * scale;
+    const r = (i === weeks.length - 1 ? 2.8 : 2) * scale;
+    ctx.setFillColor(COLOR.bg);
+    ctx.fillEllipse(new Rect(point.x - r - scale, point.y - r - scale, (r + scale) * 2, (r + scale) * 2));
+    ctx.setFillColor(COLOR.orange);
     ctx.fillEllipse(new Rect(point.x - r, point.y - r, r * 2, r * 2));
   });
   return ctx.getImage();
