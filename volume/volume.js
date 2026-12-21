@@ -57,7 +57,8 @@ const COLOR = {
   legs: new Color("#A355FF"),
   legsDim: new Color("#6A3FA6"),
   chestDim: new Color("#A8286F"),
-  green: new Color("#2EE59D")
+  green: new Color("#2EE59D"),
+  orange: new Color("#FF9F1C")
 };
 
 const DEFAULT_SPORT_GROUPS = ["Souplesse", "Escalade", "Pole dance", "Badminton"];
@@ -116,20 +117,25 @@ function drawBars(weeks, width, height) {
   ctx.setTextAlignedCenter();
 
   const max = Math.max(...weeks.map(w => w.volume + (w.planned || 0)), 1);
-  const slot = (width * scale) / weeks.length;
+  const axisW = 16 * scale;    // colonne de l'échelle de temps à gauche
+  const slot = (width * scale - axisW) / weeks.length;
   const barW = slot * 0.82;    // barres rapprochées
   const labelH = LABEL_HEIGHT * scale;
   const gap = 3 * scale;
   const chartTop = gap;
   const chartBottom = height * scale - labelH - gap;
-  const maxH = chartBottom - chartTop;
+  const plotH = chartBottom - chartTop;
+  // Zone haute réservée à la courbe de temps, zone basse aux barres : elles ne se chevauchent pas
+  const lineH = plotH * 0.38;
+  const barsTop = chartTop + lineH + 4 * scale;
+  const maxH = chartBottom - barsTop;
 
   weeks.forEach((w, i) => {
     const isCur = i === weeks.length - 1;
     const h = Math.max((w.volume / max) * maxH, w.volume > 0 ? 2 * scale : 0);
     // Séances planifiées (notées après aujourd'hui) : barre plus claire au-dessus de la charge réalisée
     const hPlan = w.planned > 0 ? Math.max((w.planned / max) * maxH, 2 * scale) : 0;
-    const x = i * slot + (slot - barW) / 2;
+    const x = axisW + i * slot + (slot - barW) / 2;
     const y = chartBottom - h;
     const yTop = y - hPlan;
 
@@ -171,24 +177,48 @@ function drawBars(weeks, width, height) {
     ctx.setTextColor(isCur ? COLOR.white : COLOR.muted);
     ctx.setFont(Font.semiboldSystemFont(6 * scale));
     const label = "S" + String(w.weekNum).padStart(2, "0");
-    ctx.drawTextInRect(label, new Rect(i * slot - slot / 2, chartBottom + gap, slot * 2, labelH));
+    ctx.drawTextInRect(label, new Rect(axisW + i * slot - slot / 2, chartBottom + gap, slot * 2, labelH));
   });
-  // Courbe du temps d'entraînement (échelle propre) : écart avec les barres = intensité
+  // Courbe du temps d'entraînement : pointillés orange, échelle en heures sur la gauche
   const maxMin = Math.max(...weeks.map(w => w.minutes || 0), 1);
-  const points = weeks.map((w, i) => new Point(
-    i * slot + slot / 2,
-    chartBottom - ((w.minutes || 0) / maxMin) * maxH
-  ));
-  const line = new Path();
-  line.move(points[0]);
-  points.slice(1).forEach(point => line.addLine(point));
-  ctx.setStrokeColor(COLOR.green);
-  ctx.setLineWidth(1.6 * scale);
-  ctx.addPath(line);
-  ctx.strokePath();
-  ctx.setFillColor(COLOR.green);
+  const step = [1, 2, 5, 10, 20, 50].find(n => Math.ceil(maxMin / 60 / n) <= 2) || 50;
+  const topHours = Math.ceil(maxMin / 60 / step) * step;
+  const yOf = minutes => chartTop + lineH - (minutes / (topHours * 60)) * lineH;
+  ctx.setFont(Font.semiboldSystemFont(6 * scale));
+  ctx.setTextAlignedRight();
+  ctx.setTextColor(COLOR.orange);
+  for (let h = 0; h <= topHours; h += step) {
+    const y = yOf(h * 60);
+    ctx.setStrokeColor(COLOR.border);
+    ctx.setLineWidth(0.5 * scale);
+    const grid = new Path();
+    grid.move(new Point(axisW, y));
+    grid.addLine(new Point(width * scale, y));
+    ctx.addPath(grid);
+    ctx.strokePath();
+    ctx.drawTextInRect(h + "h", new Rect(0, y - 4 * scale, axisW - 3 * scale, 8 * scale));
+  }
+  ctx.setTextAlignedCenter();
+  const points = weeks.map((w, i) => new Point(axisW + i * slot + slot / 2, yOf(w.minutes || 0)));
+  ctx.setStrokeColor(COLOR.orange);
+  ctx.setLineWidth(1.4 * scale);
+  const dash = 3 * scale, hole = 2.5 * scale;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
+    const path = new Path();
+    for (let d = 0; d < len; d += dash + hole) {
+      const e = Math.min(d + dash, len);
+      path.move(new Point(a.x + ux * d, a.y + uy * d));
+      path.addLine(new Point(a.x + ux * e, a.y + uy * e));
+    }
+    ctx.addPath(path);
+    ctx.strokePath();
+  }
+  ctx.setFillColor(COLOR.orange);
   points.forEach((point, i) => {
-    const r = (i === weeks.length - 1 ? 2.4 : 1.6) * scale;
+    const r = (i === weeks.length - 1 ? 2.4 : 1.8) * scale;
     ctx.fillEllipse(new Rect(point.x - r, point.y - r, r * 2, r * 2));
   });
   return ctx.getImage();
@@ -215,7 +245,7 @@ function buildWidget(weeks, family) {
   titleCol.addSpacer(2);
   const legend = titleCol.addStack();
   legend.centerAlignContent();
-  [["RENFORCEMENT", COLOR.legs], ["SPORT", COLOR.chest], ["TEMPS", COLOR.green]].forEach(([text, color], i) => {
+  [["RENFORCEMENT", COLOR.legs], ["SPORT", COLOR.chest], ["TEMPS", COLOR.orange]].forEach(([text, color], i) => {
     if (i > 0) legend.addSpacer(8);
     const dot = legend.addStack();
     dot.size = new Size(6, 6);
