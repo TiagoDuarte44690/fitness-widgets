@@ -1,6 +1,6 @@
 # fitness-widgets
 
-Widgets Scriptable (iPhone) pour le suivi sportif à partir de l'export Excel de FitNotes.
+Widgets Scriptable (iPhone) pour le suivi sportif à partir de l'export Excel de FitNotes. Le widget `loader/Version.js` affiche le commit installé et dit s'il est à jour.
 Chaque widget est lancé par un mini-script (`loader/Loader.js`) qui utilise une copie locale du dépôt
 (rapide, sans réseau). Après un commit, lancer le script `loader/Update.js` pour récupérer la nouvelle version.
 
