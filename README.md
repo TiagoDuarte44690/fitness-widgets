@@ -11,7 +11,7 @@ exécution : on modifie ici, les widgets se mettent à jour seuls (hors ligne, l
 | `objectif/` | Top 3 des séances recommandées + quotas de la semaine (`objectif-precedente.js` : même widget sur la semaine écoulée) | `config/objectif.json` : priorités, quotas, durées, récupération, classement |
 | `volume/` | Volume d'entraînement par semaine (charge = durée × coefficient) | `config/volume.json` : coefficients d'intensité, durées par défaut, nombre de mois affichés (`monthsShown`) |
 | `repartition/` | Répartition des séries par groupe musculaire | `config/repartition.json` : catégories, libellés, couleurs |
-| `challenges/` | Challenges hebdomadaires (tractions, dips, pompes) ; `weekend.js` : défi de 1000 pompes sur le week-end | `config/challenges.json` : progression visée, exercices ; `config/weekend.json` : objectif et exercice du défi |
+| `challenges/` | Challenges hebdomadaires (tractions, dips, pompes) ; `weekend.js` : défi de 1000 pompes sur le week-end ; `palier.js` : palier de lest en cours (4 × cible) | `config/challenges.json` : progression visée, exercices ; `config/weekend.json` : objectif et exercice du défi ; `config/palier.json` : cibles et pas de lest |
 | `regularite/` | Sept carrés lundi → dimanche : teinte selon la fréquence habituelle du jour sur 3 semaines | aucun (`WEEKS_SHOWN` dans le script) |
 | `shared/` | Lecture de l'export FitNotes et moteurs de calcul (quotas, récupération, recommandation, charge) | `config/detection.json` : reconnaissance des séances ; `config/source.json` : nom du signet Scriptable |
 

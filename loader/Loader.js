@@ -4,7 +4,7 @@
 //   "objectif/objectif.js", "volume/volume.js",
 //   "repartition/repartition.js", "challenges/challenges.js",
 //   "regularite/regularite.js", "objectif/objectif-precedente.js",
-//   "challenges/weekend.js"
+//   "challenges/weekend.js", "challenges/palier.js"
 // Hors ligne, la dernière version téléchargée est utilisée.
 // ============================================================
 
