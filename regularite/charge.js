@@ -3,7 +3,6 @@
 
 // ============================================================
 // FITNESS - CHARGE
-// Anneau segmenté de charge d'entraînement
 // ============================================================
 
 const RAW_BASE =
@@ -86,6 +85,7 @@ const COLOR = {
 const MAX_RATIO = 2;
 
 const SEGMENTS = 40;
+
 const START = 135;
 const SPAN = 270;
 
@@ -94,6 +94,10 @@ const GAP = 1.7;
 
 const INACTIVE_ALPHA = 0.22;
 const PLANNED_ALPHA = 0.55;
+
+// Position du point à l'intérieur de l'anneau
+const DOT_RADIUS = 2.8;
+const DOT_OFFSET = 5;
 
 // ============================================================
 // ZONES DE CHARGE
@@ -286,7 +290,6 @@ function drawRing(d, size) {
 
   for (let i = 0; i < SEGMENTS; i++) {
     const from = START + i * slice + GAP / 2;
-
     const to = START + (i + 1) * slice - GAP / 2;
 
     const ratio =
@@ -298,18 +301,15 @@ function drawRing(d, size) {
 
     if (valid) {
       if (i < done) {
-        // Charge réalisée
         color = new Color(zone.hex);
 
       } else if (i < projected) {
-        // Charge prévue
         color = new Color(
           zone.hex,
           PLANNED_ALPHA
         );
 
       } else {
-        // Charge non atteinte
         color = new Color(
           zone.hex,
           INACTIVE_ALPHA
@@ -327,14 +327,17 @@ function drawRing(d, size) {
   }
 
   // ==========================================================
-  // POINT BLANC SUR LE DERNIER SEGMENT COLORÉ
+  // POINT BLANC À L'INTÉRIEUR DU CERCLE
   // ==========================================================
 
   if (valid && done > 0) {
     const markerAngle =
       START + (done - 0.5) * slice;
 
-    const radius = (rOut + rIn) / 2;
+    // Le point est placé à l'intérieur de l'anneau,
+    // et non directement sur les segments.
+    const radius =
+      rIn - DOT_OFFSET * scale;
 
     const p = pointAt(
       c,
@@ -343,24 +346,7 @@ function drawRing(d, size) {
       markerAngle
     );
 
-    // Contour sombre
-    const outer = 4.2 * scale;
-
-    ctx.setFillColor(
-      new Color("#0B0813", 0.9)
-    );
-
-    ctx.fillEllipse(
-      new Rect(
-        p.x - outer,
-        p.y - outer,
-        outer * 2,
-        outer * 2
-      )
-    );
-
-    // Point blanc
-    const r = 3 * scale;
+    const r = DOT_RADIUS * scale;
 
     ctx.setFillColor(COLOR.white);
 
@@ -396,7 +382,6 @@ function drawRing(d, size) {
   if (valid) {
     const zone = getZone(d.ratio);
 
-    // Niveau de charge
     line(
       zone.label,
       Font.heavySystemFont(16 * scale),
@@ -405,7 +390,6 @@ function drawRing(d, size) {
       22 * scale
     );
 
-    // Écart par rapport à la charge habituelle
     line(
       formatDelta(d.ratio),
       Font.heavySystemFont(24 * scale),
@@ -453,7 +437,7 @@ async function main() {
   w.backgroundColor = COLOR.bg;
   w.setPadding(10, 10, 10, 10);
 
-  // Action neutre sur l'intégralité du widget.
+  // Action neutre sur tout le widget.
   w.url = "scriptable:///run?scriptName=Noop";
 
   try {
