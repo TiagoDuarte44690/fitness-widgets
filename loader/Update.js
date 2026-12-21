@@ -6,7 +6,7 @@
 // - Lancé normalement (app, Automation, Raccourcis) : télécharge tous les .js et .json
 //   du dépôt au dernier commit et remplace le cache local des autres scripts.
 // - Utilisé comme widget : affiche le commit installé et indique s'il est à jour.
-//   Toucher le widget lance la mise à jour.
+//   Format petit (carré) ; le toucher ne fait rien.
 // Les widgets ne téléchargent plus rien : ce script est la seule mise à jour.
 // ============================================================
 
@@ -97,38 +97,40 @@ async function buildWidget() {
 
   const w = new ListWidget();
   w.backgroundColor = C.bg;
-  w.setPadding(12, 12, 12, 12);
-  w.url = "scriptable:///run/" + encodeURIComponent(Script.name());
-  const panel = w.addStack();
+  w.setPadding(10, 10, 10, 10);
+  // Conteneur qui reçoit tout le contenu : le toucher ne fait rien (l'automatisation se charge de la mise à jour)
+  const body = w.addStack();
+  body.layoutVertically();
+  body.setAction("", { id: "noop" });
+  const panel = body.addStack();
   panel.layoutVertically();
   panel.backgroundColor = C.card;
   panel.cornerRadius = 12;
-  panel.setPadding(12, 12, 12, 12);
+  panel.setPadding(10, 10, 10, 10);
 
   let status, color;
   if (!installed) {
-    status = "AUCUNE VERSION · TOUCHE POUR METTRE À JOUR"; color = C.pink;
+    status = "AUCUNE VERSION"; color = C.pink;
   } else if (!latest) {
-    status = "HORS LIGNE · NON VÉRIFIÉ"; color = C.muted;
+    status = "NON VÉRIFIÉ"; color = C.muted;
   } else if (latest === installed.sha) {
     status = "✓ À JOUR"; color = C.green;
   } else {
-    status = "NOUVEAU COMMIT " + latest.slice(0, 7) + " · TOUCHE POUR METTRE À JOUR"; color = C.orange;
+    status = "RETARD · " + latest.slice(0, 7); color = C.orange;
   }
 
-  const head = panel.addStack();
-  head.centerAlignContent();
-  addText(head, "VERSION", Font.blackSystemFont(13), C.white);
-  head.addSpacer();
-  if (installed) addText(head, installed.sha.slice(0, 7), Font.boldSystemFont(13), color);
-  panel.addSpacer(5);
-  addText(panel, status, Font.boldSystemFont(10), color);
+  addText(panel, "VERSION", Font.blackSystemFont(10), C.muted);
+  panel.addSpacer(2);
+  addText(panel, installed ? installed.sha.slice(0, 7) : "–", Font.heavySystemFont(20), color);
+  panel.addSpacer(1);
+  addText(panel, status, Font.boldSystemFont(9.5), color);
   if (installed) {
     panel.addSpacer(5);
-    addText(panel, installed.message, Font.semiboldSystemFont(10), C.white);
-    panel.addSpacer(2);
-    addText(panel, "Commit du " + formatDate(installed.date), Font.semiboldSystemFont(9), C.muted);
-    addText(panel, "Récupéré le " + formatDate(installed.updated), Font.semiboldSystemFont(9), C.muted);
+    const message = addText(panel, installed.message, Font.semiboldSystemFont(9.5), C.white);
+    message.lineLimit = 2;
+    panel.addSpacer();
+    addText(panel, "Commit " + formatDate(installed.date), Font.semiboldSystemFont(8.5), C.muted);
+    addText(panel, "Reçu " + formatDate(installed.updated), Font.semiboldSystemFont(8.5), C.muted);
   }
   w.refreshAfterDate = new Date(Date.now() + 15 * 60000);
   return w;
