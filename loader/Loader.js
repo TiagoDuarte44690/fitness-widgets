@@ -332,6 +332,7 @@ async function main() {
   await showWidget(input);
 }
 
+
 // ============================================================
 // POINT D'ENTRÉE : jamais d'interface en arrière-plan
 // ============================================================
