@@ -3,7 +3,7 @@
 
 // ============================================================
 // FITNOTES - CHALLENGES HEBDOMADAIRES
-// Tractions -> Dips -> Pompes -> Bilan
+// Tractions -> Dips -> Push-Up -> Bilan
 //
 // Un challenge est considéré comme effectué dès qu'au moins
 // une série correspondante apparaît dans le CSV FitNotes

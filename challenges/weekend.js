@@ -157,7 +157,7 @@ function buildWidget(d) {
 
   const header = panel.addStack();
   header.centerAlignContent();
-  addText(header, "POMPES · WEEK-END", Font.blackSystemFont(17), C.pink);
+  addText(header, "Push-Up · WEEK-END", Font.blackSystemFont(17), C.pink);
   header.addSpacer();
   addPill(header, `S${d.weekNum}`, C.muted, C.card2);
 
