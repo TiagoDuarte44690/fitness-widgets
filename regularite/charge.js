@@ -412,7 +412,7 @@ function drawRing(d, size) {
 
   line(
     percent,
-    Font.heavySystemFont(percentSize * scale),
+    Font.heavySystemFont(percentSize * 0.75 * scale),
     COLOR.white,
     c - 10 * scale,
     35 * scale,
