@@ -1,0 +1,23 @@
+{
+  "title": "Progression Haut du corps",
+  "weightKg": 20,
+  "sessionsShown": 16,
+  "sets": 4,
+  "exercises": [
+    {
+      "title": "TRACTIONS",
+      "exercise": "^pull-up x4$",
+      "color": "#00CFFF"
+    },
+    {
+      "title": "DIPS",
+      "exercise": "^dip x4$",
+      "color": "#FF2E93"
+    },
+    {
+      "title": "POMPES",
+      "exercise": "^push-up (normal|large) x2$",
+      "color": "#A355FF"
+    }
+  ]
+}
