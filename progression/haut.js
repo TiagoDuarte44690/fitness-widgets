@@ -10,9 +10,10 @@
 const WEIGHT = 20;     // lest en kg
 const SETS = 4;        // séries moyennées
 const SESSIONS = 12;   // séances affichées
+const DATE_TICKS = 6;  // nombre de dates affichées en abscisse
 const EXERCISES = [
-  { title: "TRACTIONS", regex: /^pull-?up( x(?!1$)\d+)?$/i,              color: "#00CFFF" },
-  { title: "DIPS",      regex: /^dips?( x(?!1$)\d+)?$/i,                 color: "#FF2E93" },
+  { title: "TRACTIONS", regex: /^pull-?up( x(?!1$)\d+)?$/i,                color: "#00CFFF" },
+  { title: "DIPS",      regex: /^dips?( x(?!1$)\d+)?$/i,                   color: "#FF2E93" },
   { title: "POMPES",    regex: /^push-?up (normal|large)( x(?!1$)\d+)?$/i, color: "#FFB020" }
 ];
 
@@ -149,14 +150,26 @@ function drawChart(series, width, height) {
     });
   });
 
-  // Dates (première et dernière séance)
-  const label = t => { const d = new Date(t); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0"); };
+  // Dates : DATE_TICKS repères répartis régulièrement sur la plage de données
+  const label = t => {
+    const d = new Date(t);
+    return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0");
+  };
   const yText = height * s - 9 * s;
-  ctx.setTextAlignedLeft();
-  ctx.drawTextInRect(label(t0), new Rect(left, yText, 40 * s, 9 * s));
-  if (t1 > t0) {
-    ctx.setTextAlignedRight();
-    ctx.drawTextInRect(label(t1), new Rect(width * s - right - 40 * s, yText, 40 * s, 9 * s));
+  const boxW = 30 * s;
+  ctx.setFont(Font.semiboldSystemFont(6 * s));
+  ctx.setTextColor(C.muted);
+  ctx.setTextAlignedCenter();
+  const count = t1 > t0 ? DATE_TICKS : 1;
+  let previous = "";
+  for (let i = 0; i < count; i++) {
+    const t = count === 1 ? t0 : t0 + (t1 - t0) * i / (count - 1);
+    const text = label(t);
+    if (text === previous) continue;   // plage courte : pas de doublon
+    previous = text;
+    // Texte centré sur son repère, sans dépasser du widget
+    const x = Math.min(Math.max(xOf(t) - boxW / 2, 0), width * s - boxW);
+    ctx.drawTextInRect(text, new Rect(x, yText, boxW, 9 * s));
   }
   return ctx.getImage();
 }
