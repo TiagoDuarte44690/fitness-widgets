@@ -1,0 +1,18 @@
+{
+  "_aide": "Nom du paramètre du widget -> script du dépôt. Pour ajouter un widget : pousser le .js puis ajouter une ligne ici.",
+  "default": "objectif",
+  "widgets": {
+    "objectif": "objectif/objectif.js",
+    "precedente": "objectif/objectif-precedente.js",
+    "volume": "volume/volume.js",
+    "repartition": "repartition/repartition.js",
+    "challenges": "challenges/challenges.js",
+    "weekend": "challenges/weekend.js",
+    "palier": "challenges/palier.js",
+    "maximum": "challenges/maximum.js",
+    "regularite": "regularite/regularite.js",
+    "mois": "regularite/mois.js",
+    "charge": "regularite/charge.js",
+    "haut": "progression/haut.js"
+  }
+}
