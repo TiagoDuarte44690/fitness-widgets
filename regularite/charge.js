@@ -97,7 +97,7 @@ const RING = {
   margin: 3,
 
   dotRadius: 2.2,
-  dotOffset: 3.5
+  dotOffset: 6
 };
 
 // ============================================================
