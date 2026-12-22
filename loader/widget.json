@@ -13,6 +13,7 @@
     "regularite": "regularite/regularite.js",
     "mois": "regularite/mois.js",
     "charge": "regularite/charge.js",
-    "haut": "progression/haut.js"
+    "haut": "progression/haut.js",
+    "update": "loader/update.js"
   }
 }
