@@ -100,9 +100,6 @@ const RING = {
   dotOffset: 3.5
 };
 
-// Action invisible sur tout le widget
-const NOOP_URL = "scriptable:///run?scriptName=Noop";
-
 // ============================================================
 // RÉCUPÉRATION DE LA CHARGE
 // ============================================================
@@ -449,9 +446,6 @@ async function main() {
   w.backgroundColor = COLOR.bg;
   w.setPadding(10, 10, 10, 10);
 
-  // Action invisible sur tout le widget
-  w.url = NOOP_URL;
-
   try {
     const d = await getLoad();
 
@@ -460,7 +454,8 @@ async function main() {
     body.layoutVertically();
     body.centerAlignContent();
 
-    body.url = NOOP_URL;
+    // Même méthode que tes autres widgets : le toucher n'ouvre rien
+    body.setAction("", { id: "noop" });
 
     const img = body.addImage(
       drawRing(d, RING.size)
