@@ -3,418 +3,236 @@
 
 // ============================================================
 // FITNOTES - PROGRESSION HAUT DU CORPS
-// Moyenne de 4 séries : tractions, dips, pompes.
-// Comparaison à charge constante.
+// Moyenne des 4 meilleures séries de la séance, au lest choisi.
 // ============================================================
 
-const RAW_BASE =
-  "https://raw.githubusercontent.com/TiagoDuarte44690/fitness-widgets/main/";
+// ---------- RÉGLAGES ----------
+const WEIGHT = 20;     // lest en kg
+const SETS = 4;        // séries moyennées
+const SESSIONS = 12;   // séances affichées
+const EXERCISES = [
+  { title: "TRACTIONS", regex: /^pull-?up( x(?!1$)\d+)?$/i,              color: "#00CFFF" },
+  { title: "DIPS",      regex: /^dips?( x(?!1$)\d+)?$/i,                 color: "#FF2E93" },
+  { title: "POMPES",    regex: /^push-?up (normal|large)( x(?!1$)\d+)?$/i, color: "#FFB020" }
+];
 
-async function fetchRepo(path) {
-  const local = FileManager.local();
-  const cache = local.joinPath(
-    local.libraryDirectory(),
-    "repo-" + path.replace(/\//g, "_")
-  );
-
-  if (local.fileExists(cache)) {
-    return local.readString(cache);
-  }
-
-  const request = new Request(RAW_BASE + path);
-  const text = await request.loadString();
-
-  if (request.response.statusCode !== 200) {
-    throw new Error("HTTP " + request.response.statusCode);
-  }
-
-  local.writeString(cache, text);
-  return text;
-}
-
-async function importRemote(path) {
-  const module = { exports: {} };
-  new Function(
-    "module",
-    "exports",
-    await fetchRepo(path)
-  )(module, module.exports);
-
-  return module.exports;
-}
-
-async function importJson(path) {
-  return JSON.parse(await fetchRepo(path));
-}
+const RAW_BASE = "https://raw.githubusercontent.com/TiagoDuarte44690/fitness-widgets/main/";
 
 const C = {
   bg: new Color("#0B0813"),
   card: new Color("#161124"),
   white: new Color("#FFFFFF"),
   muted: new Color("#988FB2"),
-  green: new Color("#2EE59D"),
-  red: new Color("#FF5555"),
-  border: new Color("#2D2345")
+  border: new Color("#2D2345"),
+  pink: new Color("#FF007F"),
+  pinkLight: new Color("#FF70C5")
 };
 
-function number(value) {
-  return Number(String(value).replace(",", "."));
+// ---------- CHARGEMENT (même principe que tes autres widgets) ----------
+async function fetchRepo(path) {
+  const local = FileManager.local();
+  const cache = local.joinPath(local.libraryDirectory(), "repo-" + path.replace(/\//g, "_"));
+  if (local.fileExists(cache)) return local.readString(cache);
+  const request = new Request(RAW_BASE + path + "?t=" + Date.now());
+  const text = await request.loadString();
+  if (request.response.statusCode !== 200) throw new Error("HTTP " + request.response.statusCode + " : " + path);
+  local.writeString(cache, text);
+  return text;
 }
 
-function format(value) {
-  return value.toFixed(1).replace(".", ",");
+async function importRemote(path) {
+  const module = { exports: {} };
+  new Function("module", "exports", await fetchRepo(path))(module, module.exports);
+  return module.exports;
 }
 
-// ============================================================
-// DONNÉES
-// ============================================================
+// ---------- DONNÉES ----------
+const num = v => Number(String(v).replace(",", "."));
+const fmt = v => v.toFixed(1).replace(".", ",");
 
 async function getData() {
-  const [settings, source, data] = await Promise.all([
-    importJson("progression/config/haut.json"),
-    importJson("shared/config/source.json"),
-    importRemote("shared/FitNotesData.js")
-  ]);
+  const source = JSON.parse(await fetchRepo("shared/config/source.json"));
+  const data = await importRemote("shared/FitNotesData.js");
+  const { headers, rows } = await data.load(source.bookmark);
 
-  const table = await data.load(source.bookmark);
-  const headers = table.headers;
-  const rows = table.rows;
+  const col = n => headers.findIndex(h => String(h).trim().toLowerCase() === n.toLowerCase());
+  const iDate = col("Date"), iEx = col("Exercise"), iW = col("Weight (kg)"), iReps = col("Reps"), iWarm = col("Is Warmup");
+  if ([iDate, iEx, iW, iReps].some(i => i < 0)) throw new Error("Colonnes FitNotes manquantes");
 
-  const idx = name => headers.indexOf(name);
+  const d = new Date();
+  const today = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 
-  const col = {
-    date: idx("Date"),
-    exercise: idx("Exercise"),
-    weight: idx("Weight (kg)"),
-    reps: idx("Reps"),
-    warmup: idx("Is Warmup")
-  };
-
-  if (
-    [col.date, col.exercise, col.weight, col.reps]
-      .some(i => i < 0)
-  ) {
-    throw new Error("Colonnes FitNotes manquantes");
-  }
-
-  const today = new Date();
-  const todayISO =
-    today.getFullYear() + "-" +
-    String(today.getMonth() + 1).padStart(2, "0") + "-" +
-    String(today.getDate()).padStart(2, "0");
-
-  const exercises = settings.exercises.map(ex => {
-    const regex = new RegExp(ex.exercise, "i");
-    const byDay = new Map();
-
+  return EXERCISES.map(ex => {
+    const byDay = {};
     for (const row of rows) {
-      const name = String(row[col.exercise] || "").trim();
-
-      if (!regex.test(name)) continue;
-
-      const date = String(row[col.date] || "").trim();
-
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
-      if (date > todayISO) continue;
-
-      if (
-        col.warmup >= 0 &&
-        ["1", "true"].includes(
-          String(row[col.warmup]).toLowerCase()
-        )
-      ) continue;
-
-      const weight = number(row[col.weight]);
-      const reps = number(row[col.reps]);
-
-      if (!Number.isFinite(weight)) continue;
-      if (!Number.isFinite(reps) || reps <= 0) continue;
-
-      if (Math.abs(weight - settings.weightKg) > 0.01) {
-        continue;
-      }
-
-      if (!byDay.has(date)) byDay.set(date, []);
-
-      byDay.get(date).push(reps);
+      if (!ex.regex.test(String(row[iEx] || "").trim())) continue;
+      if (iWarm >= 0 && ["1", "true"].includes(String(row[iWarm]).toLowerCase())) continue;
+      const date = String(row[iDate] || "").trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today) continue;
+      const reps = Math.floor(num(row[iReps]));
+      if (!(reps > 0) || Math.abs(num(row[iW]) - WEIGHT) > 0.01) continue;
+      (byDay[date] = byDay[date] || []).push(reps);
     }
-
-    const history = [...byDay.entries()]
-      .filter(([date, reps]) => reps.length === settings.sets)
-      .map(([date, reps]) => ({
-        date,
-        avg: reps.reduce((a, b) => a + b, 0) / settings.sets
-      }))
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .slice(-settings.sessionsShown);
-
-    const first = history[0];
+    const history = Object.keys(byDay).sort()
+      .filter(date => byDay[date].length >= SETS)
+      .map(date => {
+        const top = byDay[date].sort((a, b) => b - a).slice(0, SETS);
+        return { date, t: new Date(date + "T12:00:00").getTime(), avg: top.reduce((a, b) => a + b, 0) / SETS };
+      })
+      .slice(-SESSIONS);
     const last = history[history.length - 1];
-
-    return {
-      title: ex.title,
-      color: new Color(ex.color),
-      history,
-      current: last ? last.avg : null,
-      delta: first && last ? last.avg - first.avg : null
-    };
+    return { title: ex.title, color: new Color(ex.color), history, current: last ? last.avg : null };
   });
-
-  return { settings, exercises };
 }
 
-// ============================================================
-// GRAPHIQUE
-// ============================================================
-
-function drawChart(exercises, width, height) {
-  const scale = Device.screenScale();
-
+// ---------- GRAPHIQUE ----------
+function drawChart(series, width, height) {
+  const s = Device.screenScale();
   const ctx = new DrawContext();
-  ctx.size = new Size(width * scale, height * scale);
+  ctx.size = new Size(width * s, height * s);
   ctx.opaque = false;
   ctx.respectScreenScale = false;
 
-  const all = exercises.flatMap(e => e.history.map(h => h.avg));
+  const points = series.flatMap(x => x.history);
+  if (!points.length) return ctx.getImage();
 
-  if (!all.length) return ctx.getImage();
+  const vals = points.map(p => p.avg);
+  const step = Math.max(...vals) - Math.min(...vals) > 15 ? 10 : 5;
+  let lo = Math.floor(Math.min(...vals) / step) * step;
+  let hi = Math.ceil(Math.max(...vals) / step) * step;
+  if (hi === lo) hi += step;
 
-  const dates = [...new Set(
-    exercises.flatMap(e => e.history.map(h => h.date))
-  )].sort();
+  const t0 = Math.min(...points.map(p => p.t));
+  const t1 = Math.max(...points.map(p => p.t));
+  const left = 20 * s, right = 6 * s, top = 5 * s, bottom = 12 * s;
+  const W = width * s - left - right;
+  const H = height * s - top - bottom;
+  const xOf = t => left + (t1 === t0 ? W / 2 : (t - t0) / (t1 - t0) * W);
+  const yOf = v => top + H - (v - lo) / (hi - lo) * H;
 
-  if (!dates.length) return ctx.getImage();
-
-  const min = Math.max(0, Math.floor(Math.min(...all) - 3));
-  const max = Math.ceil(Math.max(...all) + 3);
-  const range = Math.max(1, max - min);
-
-  const left = 26 * scale;
-  const right = 8 * scale;
-  const top = 8 * scale;
-  const bottom = 18 * scale;
-
-  const chartW = width * scale - left - right;
-  const chartH = height * scale - top - bottom;
-
-  const xOf = date => {
-    const i = dates.indexOf(date);
-    return left + (dates.length === 1
-      ? chartW / 2
-      : i / (dates.length - 1) * chartW);
-  };
-
-  const yOf = value =>
-    top + chartH - ((value - min) / range) * chartH;
-
-  // Grille
-  for (let i = 0; i <= 4; i++) {
-    const value = min + range * i / 4;
-    const y = yOf(value);
-
-    const path = new Path();
-    path.move(new Point(left, y));
-    path.addLine(new Point(left + chartW, y));
-
-    ctx.addPath(path);
-    ctx.setStrokeColor(C.border);
-    ctx.setLineWidth(0.6 * scale);
+  // Grille + échelle
+  ctx.setFont(Font.semiboldSystemFont(6 * s));
+  ctx.setTextColor(C.muted);
+  ctx.setTextAlignedRight();
+  for (let v = lo; v <= hi; v += step) {
+    const y = yOf(v);
+    const line = new Path();
+    line.move(new Point(left, y));
+    line.addLine(new Point(left + W, y));
+    ctx.addPath(line);
+    ctx.setStrokeColor(v === lo ? C.muted : C.border);
+    ctx.setLineWidth(0.6 * s);
     ctx.strokePath();
-
-    ctx.setFont(Font.systemFont(7 * scale));
-    ctx.setTextColor(C.muted);
-    ctx.setTextAlignedRight();
-
-    ctx.drawTextInRect(
-      String(Math.round(value)),
-      new Rect(0, y - 5 * scale, left - 5 * scale, 10 * scale)
-    );
+    ctx.drawTextInRect(String(v), new Rect(0, y - 4 * s, left - 4 * s, 8 * s));
   }
 
   // Courbes
-  exercises.forEach(ex => {
-    const points = ex.history.map(h =>
-      new Point(xOf(h.date), yOf(h.avg))
-    );
-
-    if (!points.length) return;
-
-    if (points.length > 1) {
+  series.forEach(ex => {
+    const pts = ex.history.map(h => new Point(xOf(h.t), yOf(h.avg)));
+    if (pts.length > 1) {
       const path = new Path();
-      path.move(points[0]);
-
-      for (let i = 1; i < points.length; i++) {
-        path.addLine(points[i]);
-      }
-
+      path.move(pts[0]);
+      pts.slice(1).forEach(p => path.addLine(p));
       ctx.addPath(path);
       ctx.setStrokeColor(ex.color);
-      ctx.setLineWidth(2 * scale);
+      ctx.setLineWidth(1.8 * s);
       ctx.strokePath();
     }
-
-    points.forEach((point, i) => {
-      const radius = i === points.length - 1
-        ? 3 * scale
-        : 1.5 * scale;
-
+    pts.forEach((p, i) => {
+      const r = (i === pts.length - 1 ? 3 : 1.8) * s;
+      if (i === pts.length - 1) {
+        ctx.setFillColor(C.bg);
+        ctx.fillEllipse(new Rect(p.x - r - s, p.y - r - s, (r + s) * 2, (r + s) * 2));
+      }
       ctx.setFillColor(ex.color);
-      ctx.fillEllipse(
-        new Rect(
-          point.x - radius,
-          point.y - radius,
-          radius * 2,
-          radius * 2
-        )
-      );
+      ctx.fillEllipse(new Rect(p.x - r, p.y - r, r * 2, r * 2));
     });
   });
 
-  // Dates
-  ctx.setTextAlignedCenter();
-  ctx.setTextColor(C.muted);
-  ctx.setFont(Font.systemFont(7 * scale));
-
-  const label = date => date.slice(8, 10) + "/" + date.slice(5, 7);
-
-  const firstDate = dates[0];
-  const lastDate = dates[dates.length - 1];
-
-  ctx.drawTextInRect(
-    label(firstDate),
-    new Rect(left, height * scale - 12 * scale, 40 * scale, 10 * scale)
-  );
-
-  if (dates.length > 1) {
-    ctx.drawTextInRect(
-      label(lastDate),
-      new Rect(
-        width * scale - 48 * scale,
-        height * scale - 12 * scale,
-        40 * scale,
-        10 * scale
-      )
-    );
+  // Dates (première et dernière séance)
+  const label = t => { const d = new Date(t); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0"); };
+  const yText = height * s - 9 * s;
+  ctx.setTextAlignedLeft();
+  ctx.drawTextInRect(label(t0), new Rect(left, yText, 40 * s, 9 * s));
+  if (t1 > t0) {
+    ctx.setTextAlignedRight();
+    ctx.drawTextInRect(label(t1), new Rect(width * s - right - 40 * s, yText, 40 * s, 9 * s));
   }
-
   return ctx.getImage();
 }
 
-// ============================================================
-// WIDGET
-// ============================================================
-
-function addText(stack, text, size, color, bold = false) {
-  const t = stack.addText(String(text));
-  t.font = bold
-    ? Font.boldSystemFont(size)
-    : Font.systemFont(size);
-  t.textColor = color;
-  return t;
-}
-
-function buildWidget(data) {
+// ---------- WIDGET ----------
+function buildWidget(series) {
   const w = new ListWidget();
-
   w.backgroundColor = C.bg;
-  w.setPadding(12, 12, 12, 12);
+  w.setPadding(12, 16, 12, 16);
 
   const body = w.addStack();
   body.layoutVertically();
   body.setAction("", { id: "noop" });
 
+  // En-tête : titre + valeurs actuelles, badge du lest à droite
   const header = body.addStack();
   header.centerAlignContent();
+  const titleCol = header.addStack();
+  titleCol.layoutVertically();
 
-  addText(header, data.settings.title, 14, C.white, true);
+  const title = titleCol.addText("Progression haut du corps");
+  title.font = Font.boldSystemFont(14);
+  title.textColor = C.white;
+  titleCol.addSpacer(2);
 
-  header.addSpacer();
-
-  addText(
-    header,
-    "+" + data.settings.weightKg + " kg",
-    10,
-    new Color("#FF70C5"),
-    true
-  );
-
-  body.addSpacer(8);
-
-  const chart = body.addImage(
-    drawChart(data.exercises, 306, 110)
-  );
-  chart.imageSize = new Size(306, 110);
-
-  body.addSpacer(8);
-
-  const panel = body.addStack();
-  panel.layoutVertically();
-  panel.backgroundColor = C.card;
-  panel.cornerRadius = 10;
-  panel.setPadding(8, 10, 8, 10);
-
-  data.exercises.forEach((ex, i) => {
-    if (i > 0) panel.addSpacer(5);
-
-    const row = panel.addStack();
-    row.centerAlignContent();
-
-    addText(row, ex.title, 10, ex.color, true);
-
-    row.addSpacer();
-
-    if (ex.current === null) {
-      addText(row, "Aucune séance complète", 9, C.muted);
-      return;
-    }
-
-    addText(row, format(ex.current) + " reps", 10, C.white, true);
-
-    row.addSpacer(8);
-
-    const delta = ex.delta || 0;
-    const sign = delta > 0 ? "+" : "";
-
-    addText(
-      row,
-      sign + format(delta),
-      10,
-      delta > 0 ? C.green : delta < 0 ? C.red : C.muted,
-      true
-    );
+  const legend = titleCol.addStack();
+  legend.centerAlignContent();
+  series.forEach((ex, i) => {
+    if (i > 0) legend.addSpacer(8);
+    const dot = legend.addStack();
+    dot.size = new Size(6, 6);
+    dot.cornerRadius = 3;
+    dot.backgroundColor = ex.color;
+    legend.addSpacer(4);
+    const t = legend.addText(ex.title + " " + (ex.current === null ? "–" : fmt(ex.current)));
+    t.font = Font.semiboldSystemFont(9.5);
+    t.textColor = ex.color;
   });
 
-  w.refreshAfterDate = new Date(Date.now() + 30 * 60000);
+  header.addSpacer();
+  const badge = header.addStack();
+  badge.backgroundColor = C.card;
+  badge.cornerRadius = 6;
+  badge.setPadding(3, 8, 3, 8);
+  badge.borderColor = C.border;
+  badge.borderWidth = 1;
+  const bt = badge.addText("+" + WEIGHT + " kg");
+  bt.font = Font.boldSystemFont(9);
+  bt.textColor = C.pink;
 
+  body.addSpacer(8);
+  const img = body.addImage(drawChart(series, 306, 94));
+  img.imageSize = new Size(306, 94);
+
+  w.refreshAfterDate = new Date(Date.now() + 30 * 60000);
   return w;
 }
 
-// ============================================================
-// MAIN
-// ============================================================
-
 async function main() {
+  if (config.runsInApp) App.close();
   let widget;
-
   try {
     widget = buildWidget(await getData());
   } catch (error) {
     console.error(error);
-
     widget = new ListWidget();
     widget.backgroundColor = C.bg;
-
-    addText(widget, "ERREUR PROGRESSION", 12, C.red, true);
-    widget.addSpacer(8);
-    addText(widget, error.message || String(error), 10, C.white);
+    const t = widget.addText("ERREUR PROGRESSION");
+    t.font = Font.boldSystemFont(12);
+    t.textColor = C.pink;
+    const m = widget.addText(String(error.message || error));
+    m.font = Font.systemFont(10);
+    m.textColor = C.white;
   }
-
-  if (config.runsInWidget) {
-    Script.setWidget(widget);
-  } else {
-    await widget.presentLarge();
-  }
-
+  if (config.runsInWidget) Script.setWidget(widget);
+  else await widget.presentMedium();
   Script.complete();
 }
 
