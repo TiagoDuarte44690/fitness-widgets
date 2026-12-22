@@ -15,6 +15,7 @@
     "charge": "regularite/charge.js",
     "haut": "progression/haut.js",
     "biceps": "progression/biceps.js",
+    "pectoraux": "progression/fingers.js",
     "update": "loader/update.js"
   }
 }
