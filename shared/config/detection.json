@@ -1,8 +1,8 @@
 {
   "_aide": "Règles de détection des séances dans l'export FitNotes. OBLIGATOIRE (detect) : une séance est comptée un jour donné si, pour une règle, TOUTES les exigences sont remplies : au moins 'sets' séries dont le nom d'exercice correspond à l'expression 'exercise' (regex, insensible à la casse). 'credit' : valeur de la séance (1 = complète). JOKER (bonus) : exercice en plus qui n'est jamais requis ; s'il est fait (au moins 'sets' séries) il ajoute 'minutes' à la durée de la séance, donc au volume, sans toucher aux quotas. Un exercice en x1 est réservé aux maximums : les séances demandent x2 et plus. Activités chronométrées (timed) : une ligne correspond si sa catégorie ET son nom correspondent ; 'also' ajoute une variante hors catégorie (ici : un exercice dont le nom contient « climb » compte comme escalade s'il a un temps saisi).",
   "activities": {
-    "haut": {
-      "label": "Haut du corps", "short": "Haut", "group": "Musculation",
+    "Upper": {
+      "label": "Upper Body", "short": "Haut", "group": "Musculation",
       "detect": [
         { "credit": 1, "all": [
           { "exercise": "^pull-?up( x(?!1$)\\d+)?$", "sets": 2 },
@@ -25,28 +25,28 @@
       ],
       "bonus": [ { "exercise": "^pull-?up biceps", "sets": 3, "minutes": 6 } ]
     },
-    "gainage": {
-      "label": "Gainage", "short": "Gainage", "group": "Gainage",
+    "Core": {
+      "label": "Core", "short": "Core", "group": "Core",
       "detect": [ { "credit": 1, "all": [ { "exercise": "^chris heria abs training", "sets": 1 } ] } ]
     },
-    "pinces": {
-      "label": "Avant-bras (pinces)", "short": "Pinces", "group": "Musculation",
+    "Grip": {
+      "label": "Grip", "short": "Grip", "group": "Musculation",
       "detect": [
         { "credit": 1, "all": [
           { "exercise": "^pinch l", "sets": 6 },
           { "exercise": "^pinch r", "sets": 6 } ] }
       ]
     },
-    "doigts": {
-      "label": "Force des doigts", "short": "Doigts", "group": "Musculation",
+    "Fingers": {
+      "label": "Fingers", "short": "Fingers", "group": "Musculation",
       "detect": [
         { "credit": 1, "all": [ { "exercise": "(doigts?|finger|hangboard|campus)", "sets": 3 } ] },
         { "credit": 1, "all": [ { "exercise": "^poutre", "sets": 3 } ] },
         { "credit": 1, "all": [ { "exercise": "^(plat|crois[ée]s?)$", "sets": 3 } ] }
       ]
     },
-    "souplesse": {
-      "label": "Souplesse", "short": "Souplesse", "group": "Souplesse",
+    "Flexibility": {
+      "label": "Flexibility", "short": "Flexibility", "group": "Flexibility",
       "detect": [
         { "credit": 1, "all": [
           { "exercise": "^straddle debout mur", "sets": 4 },
@@ -54,8 +54,8 @@
           { "exercise": "^straddle assis centre", "sets": 4 } ] }
       ]
     },
-    "jambes": {
-      "label": "Jambes", "short": "Jambes", "group": "Musculation",
+    "Legs": {
+      "label": "Legs", "short": "Legs", "group": "Musculation",
       "detect": [
         { "credit": 1, "all": [
           { "exercise": "^pistol squat l", "sets": 4 },
@@ -75,18 +75,18 @@
         { "credit": 1, "all": [ { "exercise": "^push-?up normal x1$", "sets": 1 } ] }
       ]
     },
-    "escalade": {
+    "Climb": {
       "_aide": "Séance déduite des activités chronométrées (section timed ci-dessous) : aucune règle de détection ici.",
-      "label": "Escalade", "short": "Escalade", "group": "Escalade", "detect": []
+      "label": "Climb", "short": "Climb", "group": "Climb", "detect": []
     },
     "pole": {
       "label": "Pole dance", "short": "Pole", "group": "Pole dance", "detect": []
     }
   },
   "timed": [
-    { "key": "escalade_bloc", "label": "Escalade (bloc)", "group": "Escalade", "activity": "escalade",
+    { "key": "Climb bloc", "label": "Climb (bloc)", "group": "Climb", "activity": "Climb",
       "category": "^climb", "exercise": "bloc|kilter|tension|board" },
-    { "key": "escalade_voie", "label": "Escalade (voie)", "group": "Escalade", "activity": "escalade",
+    { "key": "Climb voie", "label": "Climb (voie)", "group": "Climb", "activity": "Climb",
       "category": "^climb", "exercise": ".",
       "also": { "exercise": "climb", "requiresTime": true } },
     { "key": "pole", "label": "Pole dance", "group": "Pole dance", "activity": "pole",
