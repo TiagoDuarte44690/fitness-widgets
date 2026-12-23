@@ -6,6 +6,7 @@
     "precedente": "objectif/objectif-precedente.js",
     "seances": "objectif/seances.js",
     "volume": "volume/volume.js",
+    "volume_annee": "volume/volume_annee.js",
     "repartition": "repartition/repartition.js",
     "challenges": "challenges/challenges.js",
     "weekend": "challenges/weekend.js",
