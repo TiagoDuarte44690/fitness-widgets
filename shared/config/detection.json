@@ -77,16 +77,16 @@
     },
     "climb": {
       "_aide": "Séance déduite des activités chronométrées (section timed ci-dessous) : aucune règle de détection ici.",
-      "label": "Climb", "short": "Climb", "group": "Climb", "detect": []
+      "label": "climb", "short": "climb", "group": "climb", "detect": []
     },
     "pole": {
       "label": "Pole dance", "short": "Pole", "group": "Pole dance", "detect": []
     }
   },
   "timed": [
-    { "key": "climb_bloc", "label": "Climb (bloc)", "group": "Climb", "activity": "Climb",
+    { "key": "climb_bloc", "label": "climb (bloc)", "group": "climb", "activity": "climb",
       "category": "^climb", "exercise": "bloc|kilter|tension|board" },
-    { "key": "climb_diff", "label": "Climb (voie)", "group": "Climb", "activity": "Climb",
+    { "key": "climb_diff", "label": "climb (voie)", "group": "climb", "activity": "climb",
       "category": "^climb", "exercise": ".",
       "also": { "exercise": "climb", "requiresTime": true } },
     { "key": "pole", "label": "Pole dance", "group": "Pole dance", "activity": "pole",
