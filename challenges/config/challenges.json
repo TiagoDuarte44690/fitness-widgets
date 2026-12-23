@@ -4,8 +4,8 @@
   "progression": 0.08,
   "minRepsExclusive": 5,
   "exercises": [
-    { "key": "pullup", "title": "TRACTIONS", "names": ["pull-up x1"] },
+    { "key": "pullup", "title": "PULL-UP", "names": ["pull-up x1"] },
     { "key": "dip", "title": "DIPS", "names": ["dip x1"] },
-    { "key": "pushup", "title": "POMPES", "names": ["push-up normal x1"] }
+    { "key": "pushup", "title": "PUSH-UP", "names": ["push-up normal x1"] }
   ]
 }

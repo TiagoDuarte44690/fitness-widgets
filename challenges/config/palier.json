@@ -2,8 +2,8 @@
   "_aide": "Paliers de lest. sets = nombre de séries moyennées (somme des meilleures séries ÷ sets) à la dernière séance, au lest le plus lourd de la journée. Pour chaque exercice : exercise = regex du nom FitNotes (x1 exclus), target = moyenne de reps visée, step = kg ajoutés au palier suivant.",
   "sets": 4,
   "exercises": [
-    { "title": "TRACTIONS", "exercise": "^pull-?up( x(?!1$)\\d+)?$", "target": 25, "step": 10 },
+    { "title": "PULL-UP", "exercise": "^pull-?up( x(?!1$)\\d+)?$", "target": 25, "step": 10 },
     { "title": "DIPS", "exercise": "^dips?( x(?!1$)\\d+)?$", "target": 45, "step": 10 },
-    { "title": "POMPES", "exercise": "^push-?up (normal|large)( x(?!1$)\\d+)?$", "target": 50, "step": 10 }
+    { "title": "PUSH-UP", "exercise": "^push-?up (normal|large)( x(?!1$)\\d+)?$", "target": 50, "step": 10 }
   ]
 }

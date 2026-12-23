@@ -19,9 +19,9 @@ const SETTINGS = {
   dateTicks: 6,    // nombre de dates affichées en abscisse
   prefix: "+",     // lest ajouté (ex. +20kg) ; « PDC » si poids du corps seul
   exercises: [
-    { short: "TRACT",  regex: /^pull-?up( x(?!1$)\d+)?$/i,                   color: "#00CFFF", line: 2 },
+    { short: "PULL-UP",  regex: /^pull-?up( x(?!1$)\d+)?$/i,                   color: "#00CFFF", line: 2 },
     { short: "DIPS",   regex: /^dips?( x(?!1$)\d+)?$/i,                      color: "#FF2E93", line: 2 },
-    { short: "POMPES", regex: /^push-?up (normal|large)( x(?!1$)\d+)?$/i,    color: "#FFB020", line: 2 }
+    { short: "PUSH-UP", regex: /^push-?up (normal|large)( x(?!1$)\d+)?$/i,    color: "#FFB020", line: 2 }
   ]
 };
 

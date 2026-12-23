@@ -1,8 +1,8 @@
 {
   "_aide": "Maximums x1 au lest du palier en cours. palier = regex des séries du palier (lest = le plus lourd de la dernière séance), max = regex des séries x1, target = reps visées à chaque palier de lest.",
   "exercises": [
-    { "title": "TRACTIONS", "palier": "^pull-?up( x(?!1$)\\d+)?$", "max": "^pull-?up x1$", "target": 60 },
+    { "title": "PULL-UP", "palier": "^pull-?up( x(?!1$)\\d+)?$", "max": "^pull-?up x1$", "target": 60 },
     { "title": "DIPS", "palier": "^dips?( x(?!1$)\\d+)?$", "max": "^dips? x1$", "target": 110 },
-    { "title": "POMPES", "palier": "^push-?up (normal|large)( x(?!1$)\\d+)?$", "max": "^push-?up normal x1$", "target": 130 }
+    { "title": "PUSH-UP", "palier": "^push-?up (normal|large)( x(?!1$)\\d+)?$", "max": "^push-?up normal x1$", "target": 130 }
   ]
 }
