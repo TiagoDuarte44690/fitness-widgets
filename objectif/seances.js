@@ -2,9 +2,8 @@
 // icon-color: pink; icon-glyph: calendar-check;
 
 // ============================================================
-// FITNESS — SÉANCES DU JOUR
-// Formats : petit, moyen et grand
-// Données locales uniquement si le cache est disponible.
+// FITNESS — SÉANCE DU JOUR
+// Format : petit widget carré
 // ============================================================
 
 const RAW_BASE =
@@ -17,16 +16,17 @@ const C = {
   white: new Color("#FFFFFF"),
   muted: new Color("#988FB2"),
   cyan: new Color("#00D2FF"),
+  blue: new Color("#4385FF"),
   pink: new Color("#FF2E93"),
   green: new Color("#2EE59D"),
-  orange: new Color("#FF9800")
+  orange: new Color("#FF9F1C")
 };
 
 const local = FileManager.local();
 const dir = local.libraryDirectory();
 
 // ============================================================
-// CHARGEMENT DES MODULES
+// CHARGEMENT LOCAL DES MODULES
 // ============================================================
 
 async function loadFile(path) {
@@ -55,9 +55,7 @@ async function moduleLoad(path) {
   const module = { exports: {} };
 
   new Function(
-    "module",
-    "exports",
-    await loadFile(path)
+    "module", "exports", await loadFile(path)
   )(module, module.exports);
 
   return module.exports;
@@ -68,20 +66,20 @@ async function jsonLoad(path) {
 }
 
 // ============================================================
-// OUTILS
+// TEXTE
 // ============================================================
 
-function text(parent, value, font, color) {
+function txt(parent, value, font, color) {
   const t = parent.addText(String(value));
   t.font = font;
   t.textColor = color;
   t.lineLimit = 1;
-  t.minimumScaleFactor = 0.7;
+  t.minimumScaleFactor = 0.65;
   return t;
 }
 
 function duration(minutes) {
-  const m = Math.round(minutes);
+  const m = Math.round(minutes || 0);
 
   if (m < 60) return `${m} min`;
 
@@ -96,33 +94,78 @@ function dateLabel(date) {
 }
 
 // ============================================================
-// CARTE D'UNE SÉANCE
+// PASTILLE COLORÉE
 // ============================================================
 
-function sessionRow(parent, session, small) {
+function dot(parent, color) {
+  const d = parent.addStack();
+  d.size = new Size(7, 7);
+  d.cornerRadius = 4;
+  d.backgroundColor = color;
+}
+
+// ============================================================
+// LIGNE D'UNE SÉANCE
+// ============================================================
+
+function sessionRow(parent, session, index) {
+  const colors = [
+    C.cyan,
+    C.blue,
+    C.pink,
+    C.orange,
+    C.green
+  ];
+
   const row = parent.addStack();
   row.layoutHorizontally();
   row.centerAlignContent();
 
-  row.backgroundColor = C.card;
-  row.cornerRadius = 8;
-  row.setPadding(6, 8, 6, 8);
+  dot(row, colors[index % colors.length]);
+  row.addSpacer(5);
 
-  text(
+  txt(
     row,
-    session.name,
-    Font.boldSystemFont(small ? 11 : 13),
+    `${index + 1}. ${session.name}`,
+    Font.boldSystemFont(12),
     C.white
   );
 
-  row.addSpacer();
+  row.addSpacer(3);
 
-  text(
+  txt(
     row,
     duration(session.minutes),
-    Font.semiboldSystemFont(small ? 9 : 11),
+    Font.semiboldSystemFont(11),
     C.cyan
   );
+}
+
+// ============================================================
+// BARRE DU BAS
+// ============================================================
+
+function footer(parent, count) {
+  const bar = parent.addStack();
+  bar.layoutHorizontally();
+  bar.centerAlignContent();
+  bar.backgroundColor = C.card;
+  bar.cornerRadius = 9;
+  bar.setPadding(6, 8, 6, 8);
+
+  txt(
+    bar,
+    count > 0 ? `${count} à valider` : "Repos",
+    Font.semiboldSystemFont(10),
+    C.muted
+  );
+
+  bar.addSpacer();
+
+  const symbol = SFSymbol.named("play.circle");
+  const img = bar.addImage(symbol.image);
+  img.imageSize = new Size(14, 14);
+  img.tintColor = C.muted;
 }
 
 // ============================================================
@@ -164,8 +207,6 @@ async function buildWidget() {
     table, cfg, today
   );
 
-  // Le moteur classe actuellement les séances du jour
-  // dans "sessions", même si elles ne sont pas terminées.
   const sessions = result.sessions
     .filter(s => s.date === today)
     .map(s => {
@@ -180,116 +221,120 @@ async function buildWidget() {
       };
     });
 
+  const count = sessions.length;
+
   const total = sessions.reduce(
-    (sum, s) => sum + s.minutes, 0
+    (sum, s) => sum + (s.minutes || 0), 0
   );
-
-  const family = config.runsInWidget
-    ? config.widgetFamily
-    : "medium";
-
-  const small = family === "small";
-  const large = family === "large";
 
   const w = new ListWidget();
   w.backgroundColor = C.bg;
-  w.setPadding(10, 12, 10, 12);
+  w.setPadding(12, 12, 12, 12);
 
   // ==========================================================
-  // EN-TÊTE
+  // EN-TÊTE : TITRE + DATE
   // ==========================================================
 
   const header = w.addStack();
+  header.layoutHorizontally();
   header.centerAlignContent();
 
-  text(
-    header,
-    small ? "Séances du jour" : "Séances du jour",
-    Font.boldSystemFont(small ? 12 : 16),
-    C.white
+  const title = header.addStack();
+  title.layoutVertically();
+
+  txt(
+    title, "SÉANCE",
+    Font.heavySystemFont(14), C.white
   );
 
-  if (!small) {
-    header.addSpacer();
-    text(
-      header,
-      dateLabel(new Date()),
-      Font.boldSystemFont(10),
-      C.pink
-    );
-  }
+  txt(
+    title, "DU JOUR",
+    Font.heavySystemFont(14), C.white
+  );
 
-  w.addSpacer(3);
+  header.addSpacer(4);
 
-  // ==========================================================
-  // RÉSUMÉ
-  // ==========================================================
+  const date = header.addStack();
+  date.backgroundColor = C.card;
+  date.cornerRadius = 6;
+  date.setPadding(3, 5, 3, 5);
 
-  const count = sessions.length;
-
-  text(
-    w,
-    `${count} séance${count > 1 ? "s" : ""} · ${duration(total)}`,
-    Font.semiboldSystemFont(small ? 9 : 10),
+  txt(
+    date,
+    dateLabel(new Date()),
+    Font.boldSystemFont(9),
     C.muted
   );
 
   w.addSpacer(8);
 
   // ==========================================================
-  // AUCUNE SÉANCE
+  // NOMBRE DE SÉANCES ET DURÉE
   // ==========================================================
 
-  if (!count) {
-    w.addSpacer();
+  txt(
+    w,
+    `${count} SÉANCE${count > 1 ? "S" : ""} · ${duration(total).toUpperCase()}`,
+    Font.boldSystemFont(10),
+    C.green
+  );
 
-    text(
-      w,
-      "Repos",
-      Font.boldSystemFont(20),
-      C.green
-    );
-
-    w.addSpacer(3);
-
-    text(
-      w,
-      "Aucune séance prévue",
-      Font.systemFont(10),
-      C.muted
-    );
-
-    w.addSpacer();
-    return w;
-  }
+  w.addSpacer(8);
 
   // ==========================================================
   // LISTE DES SÉANCES
   // ==========================================================
 
-  const max = small ? 3 : large ? 8 : 4;
-  const visible = sessions.slice(0, max);
+  if (count === 0) {
 
-  visible.forEach((s, i) => {
-    sessionRow(w, s, small);
+    w.addSpacer();
 
-    if (i < visible.length - 1) {
-      w.addSpacer(4);
-    }
-  });
+    txt(
+      w, "Repos",
+      Font.heavySystemFont(20),
+      C.green
+    );
 
-  if (count > max) {
     w.addSpacer(3);
 
-    text(
-      w,
-      `+ ${count - max} autre(s)`,
-      Font.semiboldSystemFont(9),
+    txt(
+      w, "Aucune séance prévue",
+      Font.mediumSystemFont(10),
       C.muted
     );
+
+  } else {
+
+    const max = 3;
+    const visible = sessions.slice(0, max);
+
+    visible.forEach((s, i) => {
+      sessionRow(w, s, i);
+
+      if (i < visible.length - 1) {
+        w.addSpacer(6);
+      }
+    });
+
+    if (count > max) {
+      w.addSpacer(3);
+
+      txt(
+        w,
+        `+ ${count - max} autre(s)`,
+        Font.mediumSystemFont(9),
+        C.muted
+      );
+    }
   }
 
+  // ==========================================================
+  // PIED DU WIDGET
+  // ==========================================================
+
   w.addSpacer();
+
+  footer(w, count);
 
   w.refreshAfterDate = new Date(
     Date.now() + 15 * 60000
@@ -308,25 +353,26 @@ try {
   if (config.runsInWidget) {
     Script.setWidget(w);
   } else {
-    await w.presentMedium();
+    await w.presentSmall();
   }
 
 } catch (error) {
+
   const w = new ListWidget();
   w.backgroundColor = C.bg;
+  w.setPadding(12, 12, 12, 12);
 
-  text(
-    w,
-    "ERREUR SÉANCES",
-    Font.boldSystemFont(12),
+  txt(
+    w, "ERREUR",
+    Font.boldSystemFont(13),
     C.pink
   );
 
   w.addSpacer(5);
 
-  text(
+  txt(
     w,
-    error.message || error,
+    String(error.message || error),
     Font.systemFont(10),
     C.white
   );
@@ -334,7 +380,7 @@ try {
   if (config.runsInWidget) {
     Script.setWidget(w);
   } else {
-    await w.presentMedium();
+    await w.presentSmall();
   }
 }
 
