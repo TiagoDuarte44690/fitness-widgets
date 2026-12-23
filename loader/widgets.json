@@ -4,6 +4,7 @@
   "widgets": {
     "objectif": "objectif/objectif.js",
     "precedente": "objectif/objectif-precedente.js",
+    "seances": "objectif/seances.js",
     "volume": "volume/volume.js",
     "repartition": "repartition/repartition.js",
     "challenges": "challenges/challenges.js",
