@@ -43,7 +43,7 @@
       "duration": 15,
       "recoveryHours": 48
     },
-    "climbing": {
+    "climb": {
       "priority": 2,
       "quota": 3,
       "duration": 120,
