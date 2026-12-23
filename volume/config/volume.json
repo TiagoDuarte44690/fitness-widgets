@@ -12,8 +12,8 @@
     "muscleup": { "coef": 5, "duration": 20, "repLoad": 5 }
   },
   "timed": {
-    "climbing_boulder": { "coef": 1.3, "fallbackMinutes": 90 },
-    "climbing_routes": { "coef": 1.04, "fallbackMinutes": 120 },
+    "climb_bloc": { "coef": 1.3, "fallbackMinutes": 90 },
+    "climb_diff": { "coef": 1.04, "fallbackMinutes": 120 },
     "pole": { "coef": 1.95, "fallbackMinutes": 70 },
     "badminton": { "coef": 1.95, "fallbackMinutes": 90 }
   },

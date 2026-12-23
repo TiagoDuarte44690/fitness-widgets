@@ -84,9 +84,9 @@
     }
   },
   "timed": [
-    { "key": "Climb bloc", "label": "Climb (bloc)", "group": "Climb", "activity": "Climb",
+    { "key": "climb_bloc", "label": "Climb (bloc)", "group": "Climb", "activity": "Climb",
       "category": "^climb", "exercise": "bloc|kilter|tension|board" },
-    { "key": "Climb voie", "label": "Climb (voie)", "group": "Climb", "activity": "Climb",
+    { "key": "climb_diff", "label": "Climb (voie)", "group": "Climb", "activity": "Climb",
       "category": "^climb", "exercise": ".",
       "also": { "exercise": "climb", "requiresTime": true } },
     { "key": "pole", "label": "Pole dance", "group": "Pole dance", "activity": "pole",
