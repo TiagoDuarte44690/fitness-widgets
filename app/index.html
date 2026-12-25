@@ -27,6 +27,44 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
 .grid .card.drop{outline:2px solid #fa398f;outline-offset:2px;}
 .grid .card .chart,.grid .card svg{max-width:100%;}
 @media(max-width:600px){body{padding-left:9px;padding-right:9px}.grid{gap:7px;grid-auto-rows:92px}.grid .card{padding:9px;border-radius:15px}.grid .card h2{font-size:13px;margin-bottom:7px}.editbar{gap:4px;margin-bottom:7px}.editbar button{font-size:10px;padding:5px 6px}.size-controls{gap:2px}.size-controls button{min-width:23px;padding:5px 4px}.grid .card .value{font-size:21px}}
+
+/* Contenu adaptatif : chaque widget ajuste sa densité à sa propre taille */
+.grid .card{container-type:size;container-name:widget;min-height:0}
+.grid .card-content{display:flex;flex-direction:column;gap:clamp(3px,1cqh,10px);min-width:0;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#555675 transparent}
+.grid .card-content>*{min-width:0;max-width:100%}
+.grid .card-content .line{align-items:center;flex-wrap:wrap;row-gap:2px;margin:clamp(2px,1cqh,8px) 0;font-size:clamp(10px,1.8cqh,14px);line-height:1.2}
+.grid .card-content .value{font-size:clamp(17px,5cqh,32px);line-height:1.05}
+.grid .card-content .muted{font-size:clamp(9px,1.65cqh,12px);line-height:1.25}
+.grid .card-content .track{flex:0 0 auto;height:clamp(4px,1cqh,7px)}
+.grid .card-content .ring,.grid .card-content .loadGauge{width:auto;height:auto;max-width:min(100%,32cqh);max-height:32cqh;aspect-ratio:1;flex:0 1 auto}
+.grid .card-content .inner b{font-size:clamp(14px,4cqh,24px)}
+.grid .card-content .chart{width:100%;height:auto;max-height:38cqh;object-fit:contain;margin:clamp(2px,1cqh,10px) 0}
+.grid .card-content .volumeChart{min-height:0}
+.grid .card-content .legend{font-size:clamp(9px,1.6cqh,12px);gap:4px 9px}
+.grid .card-content p{margin:clamp(2px,1cqh,8px) 0}
+@container widget (max-height: 230px){
+ .grid .card h2{font-size:clamp(11px,2.1cqh,16px);margin-bottom:clamp(3px,1cqh,8px);line-height:1.15}
+ .grid .card-content{gap:2px}
+ .grid .card-content .line{margin:2px 0}
+ .grid .card-content .chart{max-height:27cqh;margin:2px 0}
+ .grid .card-content .ring,.grid .card-content .loadGauge{max-height:25cqh}
+}
+@container widget (max-height: 145px){
+ .grid .card{padding:6px}
+ .grid .card h2{font-size:11px;margin-bottom:3px}
+ .grid .card-content .value{font-size:17px}
+ .grid .card-content .line{font-size:10px;margin:1px 0}
+ .grid .card-content .muted{font-size:9px}
+ .grid .card-content .chart{max-height:20cqh}
+ .grid .card-content .legend{font-size:9px}
+}
+@container widget (max-width: 230px){
+ .grid .card-content .line{font-size:clamp(9px,1.7cqh,12px)}
+ .grid .card-content .value{font-size:clamp(16px,4.5cqh,25px)}
+ .grid .card-content .legend{gap:3px 6px}
+ .grid .card-content .ring,.grid .card-content .loadGauge{max-width:28cqh;max-height:28cqh}
+}
+
 </style></head><body><main><header><h1>Fitness Dashboard</h1><div class="tools"><button class="pill" id="edit">Organiser</button><button class="pill" id="refresh">↻</button></div></header><div id="status">Chargement…</div><div id="version" class="muted" style="font-size:11px;margin:-5px 0 14px">Version du site : vérification…</div><div class="grid" id="grid"></div></main><section id="detail" hidden><header><button class="pill" id="back">‹ Retour</button><h2 id="detailTitle"></h2></header><div id="detailBody"></div></section>
 <script>
 window.Color=class Color{constructor(hex){this.hex=hex} toString(){return this.hex}};
