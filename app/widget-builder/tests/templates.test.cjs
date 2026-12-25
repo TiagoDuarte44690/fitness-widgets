@@ -30,3 +30,9 @@ test("stacked series must be categorical", () => {
   const withDate = [...fields, { id: "sportLoad", type: "number", granularity: "jour" }];
   assert.throws(() => registry.validate({ template: "stacked-bar", dimension: "date", aggregation: "sum", metric: "weightKg", seriesDimension: "sportLoad" }, withDate), /champ catégoriel/);
 });
+
+test("raw external weight cannot be summed as a performance metric", () => {
+  const typed = fields.map(field => field.id === "weightKg" ? { ...field, aggregations: ["avg", "min", "max", "count", "countDistinct"] } : field);
+  assert.throws(() => registry.validate({ template: "kpi", dimension: "date", aggregation: "sum", metric: "weightKg" }, typed), /Agrégation non adaptée/);
+  assert.equal(registry.validate({ template: "kpi", dimension: "date", aggregation: "avg", metric: "weightKg" }, typed), true);
+});
