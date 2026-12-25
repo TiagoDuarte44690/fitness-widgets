@@ -29,7 +29,10 @@ test("browser loads repository Data.xlsx automatically and saves a widget", { sk
     assert.match(await page.locator("#backup-file").getAttribute("accept"), /\.json/);
     await page.locator("#add-widget").click();
     await page.locator("#widget-name").fill("Test E2E FitNotes");
+    assert.equal(await page.locator("#aggregation").inputValue(), "avg");
+    assert.equal(await page.locator('#aggregation option[value="sum"]').count(), 0);
     await page.locator("#formula").fill("weightKg * reps");
+    assert.equal(await page.locator('#aggregation option[value="sum"]').count(), 1);
     await page.locator("#add-filter-group").click();
     assert.equal(await page.locator("#filter-builder .filter-group").count(), 2);
     const nestedGroup = page.locator("#filter-builder .filter-group").nth(1);
