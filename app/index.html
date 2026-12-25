@@ -9,6 +9,24 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
 #detail{background:radial-gradient(ellipse at top,#25233e,#0b0d19 65%);padding:20px;padding-top:max(20px,env(safe-area-inset-top));animation:appear .2s ease}#detailBody{max-width:1050px;margin:auto}#detail header{max-width:1050px;margin:0 auto 20px}#detail iframe{height:calc(100dvh - 100px);border-radius:20px}#status{margin:0 0 18px;font-size:12px;letter-spacing:.02em}.chart{width:100%;display:block;overflow:visible;margin:12px 0 2px}.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px}.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.card .chart{pointer-events:none}.section-label{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}@keyframes appear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}@media(max-width:480px){body{padding-left:12px;padding-right:12px}.grid{gap:9px}.card{padding:12px;border-radius:19px}.card h2{font-size:15px}.value{font-size:24px}}@media(min-width:850px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .loadGauge{width:120px;aspect-ratio:1;border-radius:50%;margin:4px auto;display:grid;place-items:center;background:conic-gradient(var(--lc) 0 76%,#303249 76% 100%);box-shadow:0 0 22px color-mix(in srgb,var(--lc) 20%,transparent)}.loadValue{width:82%;height:82%;border-radius:50%;display:grid;place-items:center;background:#171a2a;color:var(--lc);font-size:28px;font-weight:800}.volumeChart{min-height:110px}
 .tools{display:flex;gap:8px;align-items:center}.grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.grid .card{width:100%;height:auto;cursor:default;min-width:0}.grid .card .chart{width:100%;height:auto;min-height:0;max-height:none;overflow:hidden}.grid .card svg{max-width:100%}.grid .card:not(.wide) .chart{min-height:0}.grid .card .ring,.grid .card .loadGauge{max-width:100%}.editbar{display:flex;justify-content:space-between;gap:5px;margin-bottom:12px}.editbar button{border:1px solid #44445f;border-radius:10px;background:#28283e;padding:6px 9px;font-size:12px}.handle{touch-action:none;cursor:grab}.dragging{opacity:.55}.drop{outline:2px solid #fa398f;outline-offset:2px}.editing .card{border-style:dashed}.card{animation:appear .25s ease both}.grid .card h2{overflow-wrap:anywhere}@media(min-width:850px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.wide{grid-column:span 2}.grid .card[data-id="volume"],.grid .card[data-id="volumeWeeks"],.grid .card[data-id="haut"],.grid .card[data-id="biceps"]{grid-column:span 4}}@media(max-width:480px){.grid .card{padding:10px}.editbar{flex-wrap:wrap}}
+
+/* Grille éditoriale : 4 unités en largeur, hauteur extensible sans limite */
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:112px;grid-auto-flow:row dense;gap:12px;align-items:stretch;}
+.grid .card{grid-column:span 2;grid-row:span 2;min-width:0;min-height:0;height:100%;overflow:hidden;display:flex;flex-direction:column;}
+.grid .card.wide{grid-column:span 4;}
+.grid .card h2{flex:0 0 auto;}
+.card-content{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;}
+.grid.editing .card{border:1px dashed #737796;position:relative;}
+.editbar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:-4px 0 10px;}
+.editbar button{border:1px solid #505574;border-radius:9px;background:#282d43;padding:6px 8px;font-size:11px;line-height:1.2;white-space:nowrap;}
+.editbar .handle{touch-action:none;cursor:grab;user-select:none;}
+.editbar .handle:active{cursor:grabbing;}
+.size-controls{display:flex;gap:4px;flex-wrap:wrap;}
+.size-controls button{min-width:27px;padding:6px 7px;font-weight:700;}
+.grid .card.dragging{opacity:.42;}
+.grid .card.drop{outline:2px solid #fa398f;outline-offset:2px;}
+.grid .card .chart,.grid .card svg{max-width:100%;}
+@media(max-width:600px){body{padding-left:9px;padding-right:9px}.grid{gap:7px;grid-auto-rows:92px}.grid .card{padding:9px;border-radius:15px}.grid .card h2{font-size:13px;margin-bottom:7px}.editbar{gap:4px;margin-bottom:7px}.editbar button{font-size:10px;padding:5px 6px}.size-controls{gap:2px}.size-controls button{min-width:23px;padding:5px 4px}.grid .card .value{font-size:21px}}
 </style></head><body><main><header><h1>Fitness Dashboard</h1><div class="tools"><button class="pill" id="edit">Organiser</button><button class="pill" id="refresh">↻</button></div></header><div id="status">Chargement…</div><div class="grid" id="grid"></div></main><section id="detail" hidden><header><button class="pill" id="back">‹ Retour</button><h2 id="detailTitle"></h2></header><div id="detailBody"></div></section>
 <script>
 window.Color=class Color{constructor(hex){this.hex=hex} toString(){return this.hex}};
@@ -28,22 +46,55 @@ $("back").onclick=()=>{$("detail").hidden=true;$("detailBody").innerHTML="";docu
 
 let editing=false, layout={order:[],sizes:{}};
 try{layout=JSON.parse(localStorage.getItem("fitness-layout")||"null")||layout}catch{}
-function saveLayout(){try{localStorage.setItem("fitness-layout",JSON.stringify(layout))}catch{}}
+layout.order=Array.isArray(layout.order)?layout.order:[];
+layout.sizes=layout.sizes&&typeof layout.sizes==="object"?layout.sizes:{};
+function saveLayout(){try{localStorage.setItem("fitness-layout",JSON.stringify(layout))}catch(e){console.warn("Mise en page non sauvegardée",e)}}
 function ordered(){let ids=layout.order||[];return [...cards].sort((a,b)=>(ids.includes(a.id)?ids.indexOf(a.id):999)-(ids.includes(b.id)?ids.indexOf(b.id):999))}
+function dimensions(c){
+ const old=layout.sizes[c.id];
+ if(typeof old==="boolean")return {w:old?4:2,h:2};
+ return {w:Math.max(1,Math.min(4,Number(old?.w)||(c.wide?4:2))),h:Math.max(1,Math.min(12,Number(old?.h)|| (c.wide?3:2)))};
+}
 function paint(){
  const list=ordered();$("grid").classList.toggle("editing",editing);
- $("grid").innerHTML=list.map(c=>{let wide=layout.sizes[c.id]??c.wide;return '<article class="card '+(wide?'wide':'')+'" data-id="'+c.id+'">'+(editing?'<div class="editbar"><button class="handle" aria-label="Déplacer">⠿ Déplacer</button><button class="resize" aria-label="Changer la largeur">'+(wide?'Réduire':'Élargir')+'</button></div>':'')+'<h2>'+esc(c.title)+'</h2>'+c.html+'</article>'}).join("");
+ $("grid").innerHTML=list.map(c=>{
+  const z=dimensions(c);
+  const controls=editing?'<div class="editbar"><button class="handle" type="button" aria-label="Déplacer le widget">⠿ Déplacer</button><div class="size-controls"><button class="size" data-axis="w" data-delta="-1" type="button" aria-label="Réduire la largeur">− L</button><button class="size" data-axis="w" data-delta="1" type="button" aria-label="Augmenter la largeur">+ L</button><button class="size" data-axis="h" data-delta="-1" type="button" aria-label="Réduire la hauteur">− H</button><button class="size" data-axis="h" data-delta="1" type="button" aria-label="Augmenter la hauteur">+ H</button></div></div>':'';
+  return '<article class="card '+(z.w===4?'wide':'')+'" data-id="'+esc(c.id)+'" style="grid-column:span '+z.w+';grid-row:span '+z.h+'">'+controls+'<h2>'+esc(c.title)+'</h2><div class="card-content">'+c.html+'</div></article>';
+ }).join("");
  if(editing)bindDrag();
 }
 $("edit").onclick=()=>{editing=!editing;$("edit").textContent=editing?"Terminer":"Organiser";paint()};
 function bindDrag(){
- let grid=$("grid"),drag=null;
- grid.querySelectorAll(".resize").forEach(b=>b.onclick=()=>{let id=b.closest(".card").dataset.id,c=cards.find(x=>x.id===id);layout.sizes[id]=!(layout.sizes[id]??c.wide);saveLayout();paint()});
+ const grid=$("grid");let drag=null;
+ grid.querySelectorAll(".size").forEach(b=>b.onclick=()=>{
+  const id=b.closest(".card").dataset.id,c=cards.find(x=>x.id===id),z=dimensions(c),axis=b.dataset.axis,delta=Number(b.dataset.delta);
+  z[axis]=Math.max(1,Math.min(axis==="w"?4:12,z[axis]+delta));
+  layout.sizes[id]=z;saveLayout();paint();
+ });
  grid.querySelectorAll(".handle").forEach(h=>{
- h.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();let card=h.closest(".card");drag={id:card.dataset.id,x:e.clientX,y:e.clientY};h.setPointerCapture(e.pointerId);card.classList.add("dragging")};
- h.onpointermove=e=>{if(!drag)return;let target=document.elementFromPoint(e.clientX,e.clientY)?.closest(".card");grid.querySelectorAll(".drop").forEach(x=>x.classList.remove("drop"));if(target&&target.dataset.id!==drag.id)target.classList.add("drop")};
- const finish=e=>{if(!drag)return;let target=document.elementFromPoint(e.clientX,e.clientY)?.closest(".card");if(e.type==="pointerup"&&target&&target.dataset.id!==drag.id){let ids=ordered().map(c=>c.id),from=ids.indexOf(drag.id),to=ids.indexOf(target.dataset.id);ids.splice(from,1);ids.splice(to,0,drag.id);layout.order=ids;saveLayout()}drag=null;paint()};
- h.onpointerup=finish;h.onpointercancel=finish;
+  h.onpointerdown=e=>{
+   if(e.button!==0&&e.pointerType==="mouse")return;
+   e.preventDefault();const el=h.closest(".card");
+   drag={id:el.dataset.id,pointer:e.pointerId};
+   h.setPointerCapture(e.pointerId);el.classList.add("dragging");
+  };
+  h.onpointermove=e=>{
+   if(!drag||drag.pointer!==e.pointerId)return;
+   const target=document.elementFromPoint(e.clientX,e.clientY)?.closest(".card");
+   grid.querySelectorAll(".drop").forEach(x=>x.classList.remove("drop"));
+   if(target&&target.dataset.id!==drag.id)target.classList.add("drop");
+  };
+  const finish=e=>{
+   if(!drag||drag.pointer!==e.pointerId)return;
+   const target=document.elementFromPoint(e.clientX,e.clientY)?.closest(".card");
+   if(e.type==="pointerup"&&target&&target.dataset.id!==drag.id){
+    const ids=ordered().map(c=>c.id),from=ids.indexOf(drag.id),to=ids.indexOf(target.dataset.id);
+    if(from>=0&&to>=0){ids.splice(from,1);ids.splice(to,0,drag.id);layout.order=ids;saveLayout()}
+   }
+   drag=null;paint();
+  };
+  h.onpointerup=finish;h.onpointercancel=finish;
  });
 }
 async function update(){ $("status").textContent="Synchronisation…";try{
