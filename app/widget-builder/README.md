@@ -21,14 +21,14 @@ Servir la racine du dépôt avec un serveur HTTP statique puis ouvrir `/app/widg
 
 - Catalogue de champs typés, valeurs manquantes distinctes de zéro, provenance de ligne, conversions lbs → kg.
 - Templates manifestés/versionnés : KPI, line, area, bar, stacked bar, donut, calendar heatmap et table.
-- Moteur commun : agrégations, périodes, buckets jour/semaine ISO/mois/trimestre/année, filtres typés AND/OR imbriqués.
+- Moteur commun : agrégations compatibles avec chaque métrique (pas de somme du poids externe), périodes, buckets jour/semaine ISO/mois/trimestre/année, filtres typés AND/OR imbriqués.
 - Comparaison à la période précédente ou à la même période l'année précédente.
 - Formules déclaratives sécurisées : arithmétique, abs, round, min, max, sum, avg, count, ratio et percentChange ; parser AST en liste blanche, sans eval/new Function.
 - Barres empilées avec dimension de série ; calendrier journalier sur 12 mois.
 - Dashboard : créer, renommer, dupliquer, supprimer ; widgets : modifier, dupliquer, retirer, déplacer par glisser-déposer ou commandes et redimensionner.
 - Adaptateurs navigateur vers les moteurs Scriptable existants : SportHistory, SportLoad, SportQuotas, SportRecovery, SportRecommend et SportConfig.
 - Résumé des séances détectées, charge aiguë/chronique, quotas et recommandations.
-- Export/import JSON des dashboards, widgets et données normalisées.
+- Export/restauration JSON des dashboards, widgets et données normalisées ; usage/quota IndexedDB affiché.
 
 ## Tests
 
