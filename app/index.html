@@ -7,7 +7,7 @@ body{background:radial-gradient(ellipse at 5% 0%,#24203e 0,transparent 42%),radi
 main{max-width:1120px}h1{font-size:clamp(26px,5vw,42px);letter-spacing:-.055em;font-weight:800}header{margin-bottom:8px}.grid{gap:14px;align-items:stretch}.card{background:linear-gradient(145deg,rgba(33,37,57,.96),rgba(17,19,33,.98));border:1px solid #35384f;border-radius:24px;padding:18px;box-shadow:0 12px 30px #0003,inset 0 1px 0 #ffffff0a;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;animation:appear .35s ease both}
 button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:14px;line-height:1.45}button.card:hover{transform:translateY(-3px);border-color:#777399;box-shadow:0 16px 34px #0005}button.card:active{transform:scale(.985)}.card h2{font-size:19px;letter-spacing:-.035em;margin:0 0 12px;font-weight:750}.muted{color:var(--muted)}.value{font-size:32px;letter-spacing:-.045em}.track{height:7px;background:#303249}.fill{background:linear-gradient(90deg,#fa398f,#b75aff)}.line{margin:8px 0}.pill{border:1px solid var(--line);background:#24283c;border-radius:14px}.ring .inner{background:#171a2a}.mini{font-size:13px}
 #detail{background:radial-gradient(ellipse at top,#25233e,#0b0d19 65%);padding:20px;padding-top:max(20px,env(safe-area-inset-top));animation:appear .2s ease}#detailBody{max-width:1050px;margin:auto}#detail header{max-width:1050px;margin:0 auto 20px}#detail iframe{height:calc(100dvh - 100px);border-radius:20px}#status{margin:0 0 18px;font-size:12px;letter-spacing:.02em}.chart{width:100%;display:block;overflow:visible;margin:12px 0 2px}.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px}.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.card .chart{pointer-events:none}.section-label{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}@keyframes appear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}@media(max-width:480px){body{padding-left:12px;padding-right:12px}.grid{gap:9px}.card{padding:12px;border-radius:19px}.card h2{font-size:15px}.value{font-size:24px}}@media(min-width:850px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-</style></head><body><main><header><h1>Fitness Dashboard</h1><button class="pill" id="refresh">↻</button></header><div id="status">Chargement…</div><div class="grid" id="grid"></div></main><section id="detail" hidden><header><button class="pill" id="back">‹ Retour</button><h2 id="detailTitle"></h2></header><div id="detailBody"></div></section>
+.loadGauge{width:120px;aspect-ratio:1;border-radius:50%;margin:4px auto;display:grid;place-items:center;background:conic-gradient(var(--lc) 0 76%,#303249 76% 100%);box-shadow:0 0 22px color-mix(in srgb,var(--lc) 20%,transparent)}.loadValue{width:82%;height:82%;border-radius:50%;display:grid;place-items:center;background:#171a2a;color:var(--lc);font-size:28px;font-weight:800}.volumeChart{min-height:110px}</style></head><body><main><header><h1>Fitness Dashboard</h1><button class="pill" id="refresh">↻</button></header><div id="status">Chargement…</div><div class="grid" id="grid"></div></main><section id="detail" hidden><header><button class="pill" id="back">‹ Retour</button><h2 id="detailTitle"></h2></header><div id="detailBody"></div></section>
 <script>
 window.Color=class Color{constructor(hex){this.hex=hex} toString(){return this.hex}};
 const base="https://raw.githubusercontent.com/TiagoDuarte44690/fitness-widgets/main/";
@@ -21,7 +21,7 @@ let cards=[], detailData={};
 function card(id,title,html,wide=false){cards.push({id,title,html,wide})}
 function line(a,b){return '<div class="line"><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>'}
 function bar(n){return '<div class="track"><div class="fill" style="width:'+Math.max(0,Math.min(100,n*100))+'%"></div></div>'}
-function show(id){let c=cards.find(x=>x.id===id);if(!c)return;$("detailTitle").textContent=c.title;$("detailBody").innerHTML="";if(id==="volume"){let f=document.createElement("iframe");f.src="volume.html";$("detailBody").append(f)}else{$("detailBody").innerHTML='<div class="card">'+(detailData[id]||c.html)+'</div>'}$("detail").hidden=false;document.body.style.overflow="hidden"}
+function show(id){let c=cards.find(x=>x.id===id);if(!c)return;$("detailTitle").textContent=c.title;$("detailBody").innerHTML="";if(false){let f=document.createElement("iframe");f.src="volume.html";$("detailBody").append(f)}else{$("detailBody").innerHTML='<div class="card">'+(detailData[id]||c.html)+'</div>'}$("detail").hidden=false;document.body.style.overflow="hidden"}
 $("back").onclick=()=>{$("detail").hidden=true;$("detailBody").innerHTML="";document.body.style.overflow=""};
 function paint(){$("grid").innerHTML=cards.map(c=>'<button class="card '+(c.wide?'wide':'')+'" data-id="'+c.id+'"><h2>'+esc(c.title)+'</h2>'+c.html+'</button>').join("");$("grid").querySelectorAll("button").forEach(b=>b.onclick=()=>show(b.dataset.id))}
 async function update(){ $("status").textContent="Synchronisation…";try{
@@ -38,8 +38,10 @@ card("today","Séances du jour",'<div class="value">'+time(ts.reduce((a,s)=>a+s.
 let quota=q.map(s=>'<div class="line"><b>'+esc(s.short||s.label||s.key)+'</b><span>'+s.done+'/'+s.quota+'</span></div>'+bar(s.ratio)).join("");
 let todo=top.map(s=>line(s.label||s.key,s.recovery.label)).join("");
 card("goal","Objectif semaine",'<div class="muted">À faire</div>'+todo+quota,true);
-card("volume","Volume d’entraînement",'<div class="value pink">'+Math.round(L(D).weekly(cfg,sessions,today,1)[0].total)+'</div><div class="muted">Charge cette semaine · toucher pour le graphique</div>',true);
-let load=L(D).acuteChronic(cfg,sessions,today);card("load","Charge 7 / 28 jours",'<div class="value">'+(load.ratio==null?"—":load.ratio.toFixed(2))+'</div>'+line("7 jours",Math.round(load.acute))+line("Moyenne",Math.round(load.chronicWeekly)));
+
+let load=L(D).acuteChronic(cfg,sessions,today);let ratio=load.ratio,lc=ratio==null?"#988fb2":ratio<0.6?"#f04c64":ratio<0.8?"#ff9f1c":ratio<=1.3?"#2ee59d":ratio<=1.5?"#ff9f1c":"#f04c64";
+card("load","Charge 7 / 28 jours",'<div class="loadGauge" style="--lc:'+lc+'"><div class="loadValue">'+(ratio==null?"—":ratio.toFixed(2))+'</div></div><div class="muted" style="text-align:center">Ratio 7 j / 28 j</div>'+line("7 jours",Math.round(load.acute))+line("Moy. / semaine",Math.round(load.chronicWeekly)));
+addVolumeCharts(D,L(D),cfg,sessions,planned,today,volume);
 let from=D.mondayOf(today),idx=Object.fromEntries(table.headers.map((h,i)=>[h,i])),groups={};for(let row of table.rows){let d=row[idx.Date],cat=row[idx.Category];if(d<from||d>today||["1","true"].includes(String(row[idx["Is Warmup"]]).toLowerCase()))continue;let g=rep.categories[cat];if(g)groups[g.name]=(groups[g.name]||0)+1}
 card("rep","Répartition musculaire",Object.entries(groups).map(([k,v])=>line(k,v)).join("")||"Aucune série");
 let configs=await Promise.all(["palier","maximum","challenges","weekend"].map(x=>json("challenges/config/"+x+".json")));
@@ -52,7 +54,7 @@ card("palier","Paliers de lest",phtml);card("max","Maximums",mhtml);
 let ch="";let monday=D.mondayOf(today);for(let e of configs[2].exercises){let names=e.names.map(x=>x.toLowerCase());let a=rows.filter(r=>names.includes(String(r[idx.Exercise]).toLowerCase()));let prev=a.filter(r=>r[idx.Date]<monday&&reps(r)>configs[2].minRepsExclusive);let best=Math.max(0,...prev.map(reps));let goal=Math.ceil(best*(1+configs[2].progression));let current=Math.max(0,...a.filter(r=>r[idx.Date]>=monday).map(reps));ch+=line(e.title,current+" / "+goal)+bar(goal?current/goal:0)}
 card("challenge","Challenges semaine",ch);
 let sat=D.addDays(monday,5);if(D.dayIndex(today)<5)sat=D.addDays(sat,-7);let sun=D.addDays(sat,1),wc=configs[3],wn=wc.names.map(x=>x.toLowerCase());let total=rows.filter(r=>r[idx.Date]>=sat&&r[idx.Date]<=sun&&wn.includes(String(r[idx.Exercise]).toLowerCase())).reduce((a,r)=>a+reps(r),0);card("weekend","Défi week-end",'<div class="value">'+total+' / '+wc.target+'</div>'+bar(total/wc.target));
-await addProgress(table);addLoadHistory(L(D).weekly(cfg,sessions,today,12,planned));paint();$("status").textContent="Mis à jour : "+new Date().toLocaleString("fr-FR");
+await addProgress(table);paint();$("status").textContent="Mis à jour : "+new Date().toLocaleString("fr-FR");
 }catch(e){$("status").textContent="Erreur : "+e.message}}
 
 function chart(series,unit="reps"){
@@ -87,6 +89,26 @@ function addLoadHistory(weeks){
  weeks.forEach((w,i)=>{svg+='<circle cx="'+x(i)+'" cy="'+y(w.total)+'" r="3" fill="#2ee59d"/>';if(i%3===0||i===weeks.length-1)svg+='<text x="'+x(i)+'" y="129" font-size="9" text-anchor="middle" fill="#a3a9c2">S'+w.weekNum+'</text>'});
  svg+='</svg>';let html='<div class="value">'+Math.round(vals[vals.length-1])+'</div><div class="muted">Charge actuelle · 12 semaines</div>'+svg;
  card("loadHistory","Historique de charge",html,true);detailData.loadHistory=html;
+}
+
+
+function addVolumeCharts(D,engine,cfg,sessions,planned,today,vc){
+ const sport=new Set(vc.categories.sport),year=today.slice(0,4);
+ const split=(items,label)=>{let a=items.reduce((v,s)=>v+s.load,0),b=items.reduce((v,s)=>v+(sport.has(s.group)?s.load:0),0);return {label,total:a,sport:b,strength:a-b}};
+ const months=["J","F","M","A","M","J","J","A","S","O","N","D"];
+ const annual=months.map((label,i)=>split(sessions.filter(s=>s.date.startsWith(year+"-"+String(i+1).padStart(2,"0"))),label));
+ const weeks=engine.weekly(cfg,sessions,today,Math.round((vc.load.monthsShown||4)*52/12),planned).map(w=>({label:"S"+w.weekNum,total:w.total,sport:Object.entries(w.byGroup).reduce((a,[g,v])=>a+(sport.has(g)?v:0),0)})).map(w=>({...w,strength:w.total-w.sport}));
+ function graph(data){
+ const max=Math.max(1,...data.map(d=>d.total)),step=280/data.length;
+ let svg='<svg class="chart volumeChart" viewBox="0 0 320 158" role="img" aria-label="Volume par période">';
+ for(let i=0;i<4;i++){let y=116-i*32;svg+='<path d="M32 '+y+' H312" stroke="#42445b" stroke-dasharray="3 4"/><text x="27" y="'+(y+3)+'" fill="#a3a9c2" font-size="9" text-anchor="end">'+Math.round(max*i/3)+'</text>'}
+ data.forEach((d,i)=>{let x=32+i*step+step*.15,w=step*.7,h=d.total/max*96,hs=d.sport/max*96,hf=d.strength/max*96;svg+='<g><title>'+esc(d.label+' : '+Math.round(d.total))+'</title><rect x="'+x+'" y="'+(116-hf)+'" width="'+w+'" height="'+hf+'" rx="2" fill="#fa398f"/><rect x="'+x+'" y="'+(116-h)+'" width="'+w+'" height="'+hs+'" rx="2" fill="#00d2ff"/><text x="'+(x+w/2)+'" y="134" font-size="9" text-anchor="middle" fill="#a3a9c2">'+esc(d.label)+'</text></g>'});
+ return svg+'</svg><div class="legend"><span style="color:#fa398f">● Renforcement</span><span style="color:#00d2ff">● Sport</span></div>';
+ }
+ let a=graph(annual),w=graph(weeks);
+ card("volume","Volume annuel",'<div class="value pink">'+Math.round(annual.reduce((a,b)=>a+b.total,0))+'</div><div class="muted">'+year+' · unités de charge</div>'+a,true);
+ card("volumeWeeks","Volume · dernières semaines",w,true);
+ detailData.volume=a;detailData.volumeWeeks=w;
 }
 
 $("refresh").onclick=update;update();
