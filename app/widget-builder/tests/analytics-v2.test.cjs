@@ -1,0 +1,43 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const source=fs.readFileSync(require("node:path").join(__dirname,"../analytics.js"),"utf8");
+const sandbox={window:{}};vm.runInNewContext(source,sandbox);
+const A=sandbox.window.FitnessAnalytics;
+const fields=[{id:"date",type:"date"},{id:"exercise",type:"string"},{id:"category",type:"string"},{id:"weightKg",type:"number"},{id:"reps",type:"number"},{id:"warmup",type:"boolean"}];
+const records=[
+ {date:"2026-01-05",exercise:"Squat",category:"Legs",weightKg:80,reps:5,warmup:false},
+ {date:"2026-01-06",exercise:"Bench",category:"Push",weightKg:50,reps:8,warmup:false},
+ {date:"2026-01-07",exercise:"Deadlift",category:"Legs",weightKg:120,reps:3,warmup:false},
+ {date:"2026-01-08",exercise:"Squat",category:"Legs",weightKg:40,reps:10,warmup:true}
+];
+test("formula parser respects precedence and blocks arbitrary code",()=>{
+ const ast=A.parseFormula("weightKg * reps + 2",["weightKg","reps"]);
+ assert.equal(A.evaluate(ast,{weightKg:20,reps:5}),102);
+ assert.throws(()=>A.parseFormula("window.location",["weightKg"]));
+ assert.throws(()=>A.parseFormula("weightKg.constructor()",["weightKg"]));
+});
+test("aggregate formulas evaluate once over the query",()=>{
+ const q=A.runQuery({template:"kpi",metric:"weightKg",aggregation:"sum",period:"all",formula:"sum(weightKg) / count(reps)"},records,fields);
+ assert.equal(q.value,250/4);
+});
+test("nested AND/OR filters validate and evaluate",()=>{
+ const filter={type:"group",logic:"AND",children:[{type:"group",logic:"OR",children:[{field:"exercise",op:"eq",value:"Squat"},{field:"exercise",op:"eq",value:"Bench"}]},{field:"reps",op:"gte",value:5}]};
+ A.validateFilter(filter,fields);
+ assert.equal(A.matches(filter,records[1]),true);
+ assert.equal(A.matches(filter,records[2]),false);
+ assert.throws(()=>A.validateFilter({field:"weightKg",op:"contains",value:"8"},fields));
+});
+test("stacked series group values by category",()=>{
+ const q=A.runQuery({template:"stacked-bar",dimension:"date",metric:"weightKg",aggregation:"sum",bucket:"week",period:"all",seriesDimension:"category"},records,fields);
+ assert.equal(q.rows.length,1);
+ assert.equal(q.rows[0].series.Legs,200);
+ assert.equal(q.rows[0].series.Push,50);
+});
+test("calendar heatmap retains daily date keys and excludes warmups",()=>{
+ const q=A.runQuery({template:"heatmap",dimension:"date",metric:"reps",aggregation:"sum",bucket:"month",period:"all"},records,fields);
+ assert.deepEqual(q.rows.map(x=>x.label),["2026-01-05","2026-01-06","2026-01-07"]);
+ assert.equal(q.filtered,3);
+});
+test("weekly buckets start on ISO Monday",()=>assert.equal(A.bucket("2026-01-07","week"),"2026-01-05"));
