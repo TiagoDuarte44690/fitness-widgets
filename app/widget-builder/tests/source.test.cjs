@@ -7,9 +7,12 @@ const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
 const app = fs.readFileSync(path.join(__dirname, "../app.js"), "utf8");
 
 test("FitNotes workbook is the automatic source of truth", () => {
-  assert.match(app, /fetch\("\.\.\/\.\.\/data\/Data\.xlsx"/);\n  assert.match(app, /window\.FitNotesData\?\.parseWorkbook/);\n  assert.doesNotMatch(app, /async function parseXLSX/);
+  assert.match(app, /fetch\("\.\.\/\.\.\/data\/Data\.xlsx"/);
+  assert.match(app, /window\.FitNotesData\?\.parseWorkbook/);
+  assert.doesNotMatch(app, /async function parseXLSX/);
   assert.match(app, /id:"github-data"/);
-  assert.match(html, /data\/Data\.xlsx/);\n  assert.match(html, /\.\.\/\.\.\/shared\/FitNotesData\.js/);
+  assert.match(html, /data\/Data\.xlsx/);
+  assert.match(html, /\.\.\/\.\.\/shared\/FitNotesData\.js/);
 });
 test("the Studio does not request manual XLSX or CSV uploads", () => {
   assert.doesNotMatch(html, /type="file"[^>]*accept="[^"]*\.(xlsx|csv)/i);
