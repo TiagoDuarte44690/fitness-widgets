@@ -110,4 +110,6 @@ test("formula aggregates respect field-specific aggregation rules", () => {
   assert.throws(() => analytics.validateFormula(disguisedWeightSum, fields), /somme de poids brut/);
   const workVolume = analytics.parseFormula("sum(weightKg * reps)", ["weightKg", "reps"]);
   assert.equal(analytics.validateFormula(workVolume, fields), true);
+  assert.equal(analytics.inferUnit(workVolume, fields), "kg·reps");
+  assert.equal(analytics.evaluate(workVolume, {}, [{ weightKg: 20, reps: 5 }, { weightKg: 30, reps: 10 }]), 400);
 });
