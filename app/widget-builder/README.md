@@ -1,58 +1,48 @@
 # Fitness Widget Builder
 
-Application Web locale-first pour composer des widgets d'analyse à partir d'exports FitNotes, sans modifier les scripts Scriptable.
+Application Web locale-first pour analyser automatiquement le classeur FitNotes versionné dans le dépôt.
 
-## Lancer
+## Démarrage
 
-Ouvrir [index.html](./index.html) dans un navigateur moderne, ou servir le dépôt avec un serveur HTTP statique (recommandé pour IndexedDB et les imports XLSX).
+Servir la racine du dépôt avec un serveur HTTP statique puis ouvrir `/app/widget-builder/`. Sur GitHub Pages, ouvrir la page du projet `/app/widget-builder/`.
 
-Aucune dépendance externe, aucun compte, aucune API distante. Les fichiers sont traités dans le navigateur.
+**Aucun import manuel de données n'est demandé.** Au démarrage, l'application récupère `../../data/Data.xlsx`, vérifie son empreinte SHA-256 et met à jour le dataset IndexedDB seulement si le classeur du dépôt a changé. En cas d'indisponibilité réseau, elle utilise la dernière copie locale. Le bouton « Actualiser les données » force une nouvelle lecture.
 
-## Import pris en charge
+## Données et confidentialité
 
-- Excel \`.xlsx\` : feuille Entraînements / Entrainements / Workouts, ZIP non chiffré, compression store/deflate.
-- CSV : séparateur virgule, guillemets CSV standards.
-- Colonnes FitNotes normalisées : Date, Exercise, Category, Weight (kg/lbs), Reps, Distance, Time, Notes, Kind, Is Warmup.
-- Lignes sans date ISO valide ou sans exercice sont ignorées et comptabilisées dans les avertissements.
-- Les cellules numériques absentes restent \`null\`, distinctes de zéro.
-- Les séries d'échauffement sont exclues par défaut des agrégations.
+- Source de vérité : `data/Data.xlsx` dans le dépôt GitHub.
+- Les données sont téléchargées dans le navigateur depuis le même site, puis normalisées localement.
+- IndexedDB conserve une copie normalisée et les dashboards/widgets.
+- Aucune API analytique distante ni aucun compte n'est requis.
+- L'import JSON sert uniquement à restaurer une sauvegarde de dashboards/widgets/dataset ; il ne remplace pas le classeur GitHub.
+- Les scripts Scriptable d'origine restent séparés et inchangés.
 
-## Fonctionnalités v1
+## Fonctionnalités
 
-- Catalogue de champs typés avec unités et disponibilité.
-- KPI, courbe, aire, barres, donut et tableau.
-- Mesures et agrégations : somme, moyenne, min, max, nombre, distinct.
-- Buckets temporels jour, semaine ISO, mois, trimestre, année.
-- Filtres exercice, catégorie, seuil numérique et logique AND/OR.
-- Formules numériques déclaratives : références de champs, constantes, parenthèses, opérateurs arithmétiques, abs, round, min, max. Parser AST en liste blanche, sans eval / new Function ; division par zéro et valeurs absentes renvoient null.
-- Dashboards et widgets persistés dans IndexedDB.
-- Export/import JSON des dashboards, widgets et données normalisées. Le fichier source original est conservé dans IndexedDB mais n'est pas inclus dans le backup JSON.
-- Responsive desktop/mobile.
+- Catalogue de champs typés, valeurs manquantes distinctes de zéro, provenance de ligne, conversions lbs → kg.
+- Templates manifestés/versionnés : KPI, line, area, bar, stacked bar, donut, calendar heatmap et table.
+- Moteur commun : agrégations, périodes, buckets jour/semaine ISO/mois/trimestre/année, filtres typés AND/OR imbriqués.
+- Comparaison à la période précédente ou à la même période l'année précédente.
+- Formules déclaratives sécurisées : arithmétique, abs, round, min, max, sum, avg, count, ratio et percentChange ; parser AST en liste blanche, sans eval/new Function.
+- Barres empilées avec dimension de série ; calendrier journalier sur 12 mois.
+- Dashboard : créer, renommer, dupliquer, supprimer ; widgets : modifier, dupliquer, retirer et réordonner.
+- Adaptateurs navigateur vers les moteurs Scriptable existants : SportHistory, SportLoad, SportQuotas, SportRecovery, SportRecommend et SportConfig.
+- Résumé des séances détectées, charge aiguë/chronique, quotas et recommandations.
+- Export/import JSON des dashboards, widgets et données normalisées.
 
 ## Tests
 
 Avec Node.js 18+ :
 
-\`\`\`sh
-node --test app/widget-builder/tests/analytics.test.cjs
-\`\`\`
+```sh
+node --test app/widget-builder/tests/*.test.cjs
+```
 
-Les tests couvrent les formules sûres, les filtres imbriqués AND/OR, les semaines ISO et les agrégations.
+Les tests couvrent les formules sûres, agrégations de formules, filtres imbriqués typés, buckets ISO, séries empilées et heatmap.
 
-## Modèle de données
+## Limites
 
-Chaque enregistrement correspond à une ligne de l'export FitNotes et conserve sourceRow comme provenance. Aucun identifiant de séance n'est inventé : les séances/jours sont des vues dérivées, pas des objets source.
-
-Les données restent dans le navigateur (IndexedDB). Effacer les données du site efface les datasets et dashboards locaux. L'export JSON permet de sauvegarder les configurations et les données normalisées.
-
-## Limites connues de cette première livraison
-
-- Le parseur XLSX prend en charge les formats courants FitNotes, mais pas les classeurs chiffrés, les macros ou les formats exotiques.
-- Le CSV utilise la virgule comme séparateur.
-- Le template calendrier est une première vue temporelle simplifiée ; le template stacked bar, les comparaisons de périodes, les formules agrégées et les adaptateurs vers les moteurs sportifs Scriptable restent à compléter.
-- Les filtres avancés AND/OR sont pris en charge par le moteur déclaratif ; l'interface v1 expose une combinaison globale ET/OU des critères de base.
-- La persistance est locale à ce navigateur et n'est pas synchronisée entre appareils.
-
-## Compatibilité Scriptable
-
-Cette application vit dans app/widget-builder/ et n'altère aucun module Scriptable ni le registre loader/widgets.json.
+- Le chargement initial nécessite que l'application soit servie en HTTP(S), pas ouverte en `file://`.
+- Les calculs utilisent le fuseau local du navigateur pour l'affichage et les dates sportives.
+- Les formules sont numériques ; la validation d'unités personnalisées reste volontairement conservative.
+- Le layout est réordonnable via commandes monter/descendre ; la grille responsive CSS est automatique, sans redimensionnement libre pixel par pixel.
