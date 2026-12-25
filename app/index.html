@@ -1,6 +1,722 @@
+
 <!DOCTYPE html>
-<html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <meta name="theme-color" content="#0B0813">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style"
+        content="black-translucent">
+
+  <title>Fitness Dashboard</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #0B0813;
+      --card: #161124;
+      --border: #2D2345;
+      --white: #FFFFFF;
+      --muted: #988FB2;
+      --purple: #A355FF;
+      --pink: #FF007F;
+      --orange: #FF9F1C;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--white);
+      font-family: -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", sans-serif;
+      padding: 18px;
+      padding-top: max(18px, env(safe-area-inset-top));
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    h1 {
+      font-size: 26px;
+      margin: 10px 0 6px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 22px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 5px;
+      margin-bottom: 20px;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      color: var(--white);
+    }
+
+    .tab {
+      flex: 1;
+      padding: 11px;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .tab.active {
+      background: var(--border);
+      color: white;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      margin: 12px 0;
+    }
+
+    .legend span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .chart {
+      width: 100%;
+      margin-top: 15px;
+    }
+
+    .chart svg {
+      display: block;
+      width: 100%;
+      overflow: visible;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .stat {
+      background: var(--bg);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+
+    .stat-value {
+      font-size: 25px;
+      font-weight: 700;
+    }
+
+    .refresh {
+      width: 100%;
+      background: var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      font-weight: 600;
+    }
+
+    #status {
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+      margin: 12px 0;
+      overflow-wrap: anywhere;
+    }
+
+    #detail {
+      color: var(--muted);
+      font-size: 13px;
+      min-height: 38px;
+      padding-top: 10px;
+    }
+  </style>
+</head>
+
 <body>
-  <h1>Fitness Dashboard</h1>
+
+<div class="container">
+
+  <h1>Volume d'entraînement</h1>
+  <div class="subtitle">Fitness Dashboard</div>
+
+  <div class="card">
+
+    <div class="tabs">
+      <button class="tab active" id="weekBtn">
+        Semaines
+      </button>
+
+      <button class="tab" id="yearBtn">
+        Année
+      </button>
+    </div>
+
+    <div class="legend">
+      <span>
+        <i class="dot" style="background:#A355FF"></i>
+        Renforcement
+      </span>
+
+      <span>
+        <i class="dot" style="background:#FF007F"></i>
+        Sport
+      </span>
+
+      <span>
+        <i class="dot" style="background:#FF9F1C"></i>
+        Temps
+      </span>
+    </div>
+
+    <div id="chart" class="chart"></div>
+
+    <div id="detail">
+      Touche une barre pour afficher ses détails.
+    </div>
+
+  </div>
+
+  <div class="card">
+
+    <div class="stats">
+
+      <div class="stat">
+        <div class="stat-label">Volume</div>
+        <div id="total" class="stat-value"
+             style="color:#A355FF">—</div>
+      </div>
+
+      <div class="stat">
+        <div class="stat-label">Temps</div>
+        <div id="minutes" class="stat-value"
+             style="color:#FF9F1C">—</div>
+      </div>
+
+      <div class="stat">
+        <div class="stat-label">Renforcement</div>
+        <div id="strength" class="stat-value"
+             style="color:#A355FF">—</div>
+      </div>
+
+      <div class="stat">
+        <div class="stat-label">Sport</div>
+        <div id="sport" class="stat-value"
+             style="color:#FF007F">—</div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <button class="refresh" id="refreshBtn">
+    Actualiser les données
+  </button>
+
+  <div id="status">Chargement...</div>
+
+</div>
+
+<script>
+const BASE =
+  "https://raw.githubusercontent.com/" +
+  "TiagoDuarte44690/fitness-widgets/main/";
+
+let sessions = [];
+let planned = [];
+let cfg;
+let dates;
+let loadEngine;
+let volumeConfig;
+let mode = "week";
+let today;
+
+const $ = id => document.getElementById(id);
+
+async function getText(path) {
+  const response = await fetch(
+    BASE + path + "?t=" + Date.now(),
+    { cache: "no-store" }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      "HTTP " + response.status + " : " + path
+    );
+  }
+
+  return response.text();
+}
+
+async function getJSON(path) {
+  return JSON.parse(await getText(path));
+}
+
+async function importModule(path) {
+  const source = await getText(path);
+  const module = { exports: {} };
+
+  new Function(
+    "module",
+    "exports",
+    source
+  )(module, module.exports);
+
+  return module.exports;
+}
+
+// Réutilisation du lecteur Excel de Scriptable
+async function getExcelReader() {
+  const source = await getText(
+    "shared/FitNotesData.js"
+  );
+
+  const start = source.indexOf("function parseCSV");
+  const end = source.indexOf("function cachePath");
+
+  if (start < 0 || end < 0) {
+    throw new Error("Lecteur Excel incompatible.");
+  }
+
+  return new Function(
+    source.slice(start, end) +
+    "\nreturn { parseWorkbook, normalizeTable };"
+  )();
+}
+
+function formatTime(minutes) {
+  const m = Math.round(minutes || 0);
+  const h = Math.floor(m / 60);
+  const rest = m % 60;
+
+  return h
+    ? h + "h" + String(rest).padStart(2, "0")
+    : rest + " min";
+}
+
+function sum(items, field) {
+  return items.reduce(
+    (total, item) => total + (item[field] || 0),
+    0
+  );
+}
+
+function aggregate(items, label) {
+  const sportGroups = new Set(
+    volumeConfig.categories.sport
+  );
+
+  const sport = items.reduce((total, s) =>
+    total + (sportGroups.has(s.group) ? s.load : 0),
+    0
+  );
+
+  const total = sum(items, "load");
+
+  return {
+    label,
+    volume: total,
+    sport,
+    strength: total - sport,
+    minutes: sum(items, "minutes"),
+    count: items.length
+  };
+}
+
+function getWeeks() {
+  const months = volumeConfig.load.monthsShown || 4;
+  const count = Math.round(months * 52 / 12);
+
+  const sportGroups = new Set(
+    volumeConfig.categories.sport
+  );
+
+  return loadEngine.weekly(
+    cfg, sessions, today, count, planned
+  ).map(w => {
+    const sport = Object.entries(w.byGroup)
+      .reduce((total, [group, value]) =>
+        total + (sportGroups.has(group) ? value : 0),
+        0
+      );
+
+    return {
+      ...w,
+      label: "S" + String(w.weekNum).padStart(2, "0"),
+      volume: w.total,
+      sport,
+      strength: w.total - sport
+    };
+  });
+}
+
+function getYear() {
+  const year = today.slice(0, 4);
+
+  const labels = [
+    "J", "F", "M", "A", "M", "J",
+    "J", "A", "S", "O", "N", "D"
+  ];
+
+  return labels.map((label, i) => {
+    const month = String(i + 1).padStart(2, "0");
+    const prefix = year + "-" + month;
+
+    const items = sessions.filter(
+      s => s.date.startsWith(prefix)
+    );
+
+    return aggregate(items, label);
+  });
+}
+
+function drawChart(data) {
+  const W = 700;
+  const H = 340;
+
+  const left = 44;
+  const right = 12;
+  const top = 20;
+  const bottom = 305;
+
+  const plotH = bottom - top;
+  const slot = (W - left - right) / data.length;
+  const barW = slot * 0.68;
+
+  const maxVolume = Math.max(
+    1,
+    ...data.map(d => d.volume + (d.planned || 0))
+  );
+
+  const maxMinutes = Math.max(
+    60,
+    ...data.map(d =>
+      d.minutes + (d.plannedMinutes || 0)
+    )
+  );
+
+  const topHours = Math.ceil(maxMinutes / 60);
+
+  const yVol = v =>
+    bottom - v / maxVolume * plotH;
+
+  const yTime = v =>
+    bottom - v / (topHours * 60) * plotH;
+
+  let svg = `
+    <svg viewBox="0 0 ${W} ${H}"
+         xmlns="http://www.w3.org/2000/svg">
+  `;
+
+  for (let i = 0; i <= 4; i++) {
+    const y = bottom - i / 4 * plotH;
+    const hours = topHours * i / 4;
+
+    svg += `
+      <line x1="${left}" y1="${y}"
+            x2="${W-right}" y2="${y}"
+            stroke="#2D2345"
+            stroke-dasharray="4 5"/>
+
+      <text x="${left-7}" y="${y+4}"
+            fill="#FF9F1C" font-size="12"
+            text-anchor="end">
+        ${Number(hours.toFixed(2))}h
+      </text>
+    `;
+  }
+
+  const points = [];
+
+  data.forEach((d, i) => {
+    const x = left + slot * i + (slot-barW)/2;
+    const center = x + barW/2;
+
+    const strengthH =
+      d.strength / maxVolume * plotH;
+
+    const sportH =
+      d.sport / maxVolume * plotH;
+
+    const yStrength = bottom - strengthH;
+    const ySport = yStrength - sportH;
+
+    const current =
+      mode === "week"
+        ? i === data.length - 1
+        : i === Number(today.slice(5, 7)) - 1;
+
+    const purple = current ? "#A355FF" : "#6A3FA6";
+    const pink = current ? "#FF007F" : "#A8286F";
+
+    svg += `<g data-index="${i}" class="bar">`;
+
+    if (strengthH > 0) {
+      svg += `
+        <rect x="${x}" y="${yStrength}"
+              width="${barW}" height="${strengthH}"
+              rx="3" fill="${purple}"/>
+      `;
+    }
+
+    if (sportH > 0) {
+      svg += `
+        <rect x="${x}" y="${ySport}"
+              width="${barW}" height="${sportH}"
+              rx="3" fill="${pink}"/>
+      `;
+    }
+
+    if (d.planned > 0) {
+      const ph = d.planned / maxVolume * plotH;
+
+      svg += `
+        <rect x="${x}" y="${ySport-ph}"
+              width="${barW}" height="${ph}"
+              rx="3" fill="#FF007F" opacity=".3"/>
+      `;
+    }
+
+    svg += `
+      <text x="${center}" y="${bottom+23}"
+            fill="${current ? "#FFFFFF" : "#988FB2"}"
+            font-size="${mode === "year" ? 17 : 12}"
+            text-anchor="middle">
+        ${d.label}
+      </text>
+
+      <rect x="${left + slot*i}" y="${top}"
+            width="${slot}" height="${plotH}"
+            fill="transparent"/>
+      </g>
+    `;
+
+    points.push([
+      center,
+      yTime(d.minutes)
+    ]);
+  });
+
+  const line = points.map(
+    p => p.join(",")
+  ).join(" ");
+
+  svg += `
+    <polyline points="${line}"
+              fill="none" stroke="#0B0813"
+              stroke-width="6"
+              stroke-linejoin="round"/>
+
+    <polyline points="${line}"
+              fill="none" stroke="#FF9F1C"
+              stroke-width="2.5"
+              stroke-dasharray="6 4"
+              stroke-linejoin="round"/>
+  `;
+
+  points.forEach(([x,y]) => {
+    svg += `
+      <circle cx="${x}" cy="${y}" r="4"
+              fill="#FF9F1C"
+              stroke="#0B0813" stroke-width="1.5"/>
+    `;
+  });
+
+  svg += "</svg>";
+
+  $("chart").innerHTML = svg;
+
+  $("chart").querySelectorAll(".bar")
+    .forEach(el => {
+      el.addEventListener("click", () => {
+        const d = data[Number(el.dataset.index)];
+
+        $("detail").textContent =
+          d.label +
+          " · Volume : " + Math.round(d.volume) +
+          " · Temps : " + formatTime(d.minutes) +
+          " · Sport : " + Math.round(d.sport) +
+          " · Renfo : " + Math.round(d.strength);
+      });
+    });
+}
+
+function render() {
+  const data = mode === "week"
+    ? getWeeks()
+    : getYear();
+
+  drawChart(data);
+
+  const current = mode === "week"
+    ? data[data.length - 1]
+    : data[Number(today.slice(5,7)) - 1];
+
+  $("total").textContent =
+    Math.round(current.volume);
+
+  $("minutes").textContent =
+    formatTime(current.minutes);
+
+  $("strength").textContent =
+    Math.round(current.strength);
+
+  $("sport").textContent =
+    Math.round(current.sport);
+
+  $("weekBtn").classList.toggle(
+    "active", mode === "week"
+  );
+
+  $("yearBtn").classList.toggle(
+    "active", mode === "year"
+  );
+
+  $("detail").textContent =
+    "Touche une barre pour afficher ses détails.";
+}
+
+async function update() {
+  $("status").textContent = "Chargement GitHub...";
+  $("refreshBtn").disabled = true;
+
+  try {
+    const [
+      buildConfig,
+      detection,
+      objectif,
+      volume,
+      D,
+      history,
+      load,
+      reader
+    ] = await Promise.all([
+      importModule("shared/SportConfig.js"),
+      getJSON("shared/config/detection.json"),
+      getJSON("objectif/config/objectif.json"),
+      getJSON("volume/config/volume.json"),
+      importModule("shared/SportDates.js"),
+      importModule("shared/SportHistory.js"),
+      importModule("shared/SportLoad.js"),
+      getExcelReader()
+    ]);
+
+    dates = D;
+    today = D.isoOf(new Date());
+    volumeConfig = volume;
+
+    cfg = buildConfig({
+      detection,
+      objectif,
+      volume
+    });
+
+    loadEngine = load(D);
+
+    $("status").textContent = "Lecture de Data.xlsx...";
+
+    const response = await fetch(
+      BASE + "data/Data.xlsx?t=" + Date.now(),
+      { cache: "no-store" }
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        "Data.xlsx introuvable : HTTP " +
+        response.status
+      );
+    }
+
+    const bytes = new Uint8Array(
+      await response.arrayBuffer()
+    );
+
+    let binary = "";
+
+    for (let i = 0; i < bytes.length; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+
+    const table = reader.normalizeTable(
+      await reader.parseWorkbook(btoa(binary))
+    );
+
+    const result = history(D).build(
+      table, cfg, today
+    );
+
+    sessions = result.sessions;
+    planned = result.planned;
+
+    render();
+
+    $("status").textContent =
+      "Dernière mise à jour : " +
+      new Date().toLocaleString("fr-FR");
+
+  } catch (error) {
+    $("status").textContent =
+      "Erreur : " + error.message;
+
+    console.error(error);
+  } finally {
+    $("refreshBtn").disabled = false;
+  }
+}
+
+$("weekBtn").onclick = () => {
+  mode = "week";
+  if (cfg) render();
+};
+
+$("yearBtn").onclick = () => {
+  mode = "year";
+  if (cfg) render();
+};
+
+$("refreshBtn").onclick = update;
+
+update();
+</script>
+
 </body>
 </html>
