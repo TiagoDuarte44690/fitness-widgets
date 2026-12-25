@@ -12,7 +12,7 @@ on:
       - "shared/FitNotesData.js"
       - ".github/workflows/widget-builder-tests.yml"
 jobs:
-  analytics:
+  widget-builder:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,4 +20,6 @@ jobs:
         with:
           node-version: 20
       - run: node --check app/widget-builder/app.js && node --check app/widget-builder/analytics.js && node --check app/widget-builder/templates.js && node --check app/widget-builder/sport-adapters.js && node --check shared/FitNotesData.js
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
       - run: node --test app/widget-builder/tests/*.test.cjs
