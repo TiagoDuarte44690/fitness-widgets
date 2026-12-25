@@ -9,3 +9,15 @@ const fields=[{id:"date",type:"date"},{id:"exercise",type:"string"},{id:"weightK
 test("all required templates are registered",()=>{assert.equal(registry.list.length,8);for(const id of ["kpi","line","area","bar","stacked-bar","donut","heatmap","table"])assert.ok(registry.list.some(x=>x.id===id));});
 test("stacked bars require a series dimension",()=>{assert.throws(()=>registry.validate({template:"stacked-bar",dimension:"date",metric:"weightKg",aggregation:"sum"},fields));assert.equal(registry.validate({template:"stacked-bar",dimension:"date",metric:"weightKg",seriesDimension:"exercise",aggregation:"sum"},fields),true);});
 test("time series and heatmap require the date dimension",()=>{assert.throws(()=>registry.validate({template:"line",dimension:"exercise",metric:"weightKg",aggregation:"sum"},fields));assert.throws(()=>registry.validate({template:"heatmap",dimension:"exercise",metric:"weightKg",aggregation:"sum"},fields));});
+
+test("daily sport metrics cannot be grouped by individual exercise rows", () => {
+  const withDaily = [...fields, { id: "sportLoad", type: "number", granularity: "jour" }];
+  assert.throws(() => registry.validate({ template: "bar", dimension: "exercise", metric: "sportLoad", aggregation: "sum" }, withDaily), /grain journalier/);
+});
+test("template manifests reject unsupported aggregations", () => {
+  assert.throws(() => registry.validate({ template: "donut", dimension: "exercise", aggregation: "max", metric: "weightKg" }, fields), /Agrégation non autorisée/);
+});
+test("date templates accept only the date dimension", () => {
+  assert.equal(registry.validate({ template: "line", dimension: "date", aggregation: "sum", metric: "weightKg" }, fields), true);
+  assert.throws(() => registry.validate({ template: "area", dimension: "exercise", aggregation: "sum", metric: "weightKg" }, fields), /dimension temporelle/);
+});
