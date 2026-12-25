@@ -1,0 +1,20 @@
+name: Widget Builder tests
+on:
+  push:
+    branches: [main, feature/widget-builder]
+    paths:
+      - "app/widget-builder/**"
+      - ".github/workflows/widget-builder-tests.yml"
+  pull_request:
+    paths:
+      - "app/widget-builder/**"
+      - ".github/workflows/widget-builder-tests.yml"
+jobs:
+  analytics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test app/widget-builder/tests/*.test.cjs
