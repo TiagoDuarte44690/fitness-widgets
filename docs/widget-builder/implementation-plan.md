@@ -108,8 +108,9 @@ Le classeur `data/Data.xlsx` est la source de vérité. Le navigateur le récup�
 - [x] Tests de contrat de source automatique et absence d'import XLSX/CSV.
 - [x] Test Chromium : source réelle, construction d'un widget, filtres imbriqués, persistance après reload et reset local.
 - [x] Tests des manifestes et du Query Engine.
-- [ ] Exécuter et valider la suite CI après les dernières corrections.
-- [ ] Tests end-to-end dans Chromium et Safari/iOS.
+- [x] Suite CI verte après les dernières corrections (Node + Chromium).
+- [x] Parcours end-to-end Chromium : chargement réel de `data/Data.xlsx`, création, filtres imbriqués, persistance après reload et effacement du cache.
+- [ ] Validation Safari/iOS.
 - [ ] Mesurer parsing et agrégations sur le classeur complet.
 - [ ] Ajouter un Worker si les mesures démontrent un blocage de l'interface.
 - [ ] Audit clavier, lecteurs d'écran, contrastes et responsive.
@@ -131,5 +132,6 @@ Le classeur `data/Data.xlsx` est la source de vérité. Le navigateur le récup�
 - [x] Le moteur de filtres, les périodes et les formules sont partagés.
 - [x] Les widgets et dashboards survivent au rechargement.
 - [x] Les moteurs sportifs existants restent séparés de l'interface.
-- [ ] La CI est verte sur le dernier commit.
-- [ ] Le parcours complet est vérifié sur un navigateur réel.
+- [x] La CI est verte sur le dernier commit applicatif.
+- [x] Le parcours complet v1 est vérifié sous Chromium.
+- [ ] Vérification Safari/iOS et publication GitHub Pages.
