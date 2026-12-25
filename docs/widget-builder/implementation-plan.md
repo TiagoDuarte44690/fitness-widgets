@@ -50,7 +50,7 @@ Le classeur `data/Data.xlsx` est la source de vérité. Le navigateur le récup�
 
 - [x] Contrat de requête et de résultat commun.
 - [x] Filtres typés, opérateurs par type et groupes AND/OR imbriqués.
-- [x] Agrégations sum/avg/min/max/count/countDistinct.
+- [x] Agrégations sum/avg/min/max/count/countDistinct avec restrictions sémantiques par champ (pas de somme du poids externe, y compris dans les formules).
 - [x] Dimensions catégorielles et séries.
 - [x] Buckets jour, semaine ISO, mois, trimestre et année.
 - [x] Périodes relatives, année courante et précédente.
@@ -86,6 +86,7 @@ Le classeur `data/Data.xlsx` est la source de vérité. Le navigateur le récup�
 - [x] Versionnement/migration du schéma local.
 - [x] Export et restauration JSON.
 - [x] Réinitialisation explicite des données locales, avec rechargement du classeur GitHub.
+- [x] Affichage de l'usage/quota IndexedDB et message en cas de quota atteint.
 
 ### Phase 5 — Moteurs sportifs et formules
 
@@ -104,6 +105,7 @@ Le classeur `data/Data.xlsx` est la source de vérité. Le navigateur le récup�
 
 - [x] CI GitHub Actions : syntaxe JavaScript et tests Node.
 - [x] Tests de contrat de source automatique et absence d'import XLSX/CSV.
+- [x] Test Chromium : source réelle, construction d'un widget, filtres imbriqués, persistance après reload et reset local.
 - [x] Tests des manifestes et du Query Engine.
 - [ ] Exécuter et valider la suite CI après les dernières corrections.
 - [ ] Tests end-to-end dans Chromium et Safari/iOS.
