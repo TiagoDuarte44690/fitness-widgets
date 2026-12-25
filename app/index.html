@@ -441,7 +441,7 @@ function nativeLoadHtml(load){
  return '<div class="native-load"><div class="native-load-ring" style="background:conic-gradient(from '+start+'deg,'+parts.join(",")+')"><div class="native-load-center">'+center+'</div></div></div>';
 }
 function nativeMonthHtml(ring, minutes, active, count, label){
- return '<div class="native-heading"><span class="native-sub">'+esc(label)+'</span><span class="native-badge">'+active+' / '+count+' jours actifs</span></div><div class="native-month-ring" style="background:conic-gradient('+ring.join(",")+')"><div class="native-ring-center"><b>'+time(minutes)+'</b><span>temps cumulé</span><span>'+active+'/'+count+' jours</span></div></div><div class="native-ring-legend"><span><i style="background:#2EE59D"></i>Actif</span><span><i style="background:#FF2E93"></i>Planifié</span><span><i style="background:#2D2345"></i>Repos</span></div>';
+ return '<div class="native-month-ring" style="background:conic-gradient('+ring.join(",")+')"><div class="native-ring-center"><b>'+time(minutes)+'</b><span>temps cumulé</span><span>'+active+'/'+count+' jours</span></div></div><div class="native-ring-legend"><span><i style="background:#2EE59D"></i>Actif</span><span><i style="background:#FF2E93"></i>Planifié</span><span><i style="background:#2D2345"></i>Repos</span></div>';
 }
 function nativeWeekRegularity(D,sessions,today){
  const monday=D.mondayOf(today),active=new Set(sessions.map(x=>x.date)),days=["L","M","M","J","V","S","D"];
