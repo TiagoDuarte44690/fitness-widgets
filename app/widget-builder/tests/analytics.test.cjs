@@ -98,3 +98,14 @@ test("typed filters support IN, BETWEEN and empty checks", () => {
   assert.equal(analytics.matches(tree, { exercise: "Bench", weightKg: 60, date: "2026-06-01" }), true);
   assert.equal(analytics.matches({ field: "exercise", op: "isEmpty" }, { exercise: null }), true);
 });
+
+test("formula aggregates respect field-specific aggregation rules", () => {
+  const fields = [
+    { id: "weightKg", type: "number", label: "Poids", unit: "kg", aggregations: ["avg", "min", "max", "count", "countDistinct"] },
+    { id: "reps", type: "number", label: "Répétitions", unit: "reps", aggregations: ["sum", "avg", "min", "max", "count", "countDistinct"] }
+  ];
+  const rawWeightSum = analytics.parseFormula("sum(weightKg)", ["weightKg"]);
+  assert.throws(() => analytics.validateFormula(rawWeightSum, fields), /Agrégation sum non autorisée/);
+  const workVolume = analytics.parseFormula("sum(weightKg * reps)", ["weightKg", "reps"]);
+  assert.equal(analytics.validateFormula(workVolume, fields), true);
+});
