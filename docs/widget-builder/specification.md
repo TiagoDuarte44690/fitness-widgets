@@ -286,7 +286,7 @@ Voir `examples/widget-instance.json` pour un exemple illustratif.
 ### 9.1 Persistance
 
 - **IndexedDB** : dataset normalisé, lignes brutes extraites, empreinte de la source, dashboards, widgets et métadonnées. Le binaire XLSX reste hébergé dans GitHub.
-- **localStorage** : préférences UI non critiques uniquement (thème, dernier dashboard ouvert).
+- **localStorage** : préférences UI non critiques uniquement. Le dernier dashboard actif et les layouts sont enregistrés dans IndexedDB.
 - **JSON export/restauration** : dashboards, widgets, métriques personnalisées, paramètres et dataset normalisé ; le fichier source n'est jamais réimporté et reste celui du dépôt.
 - Ne pas stocker des exports Excel volumineux dans localStorage.
 
@@ -294,7 +294,7 @@ Les écritures doivent être transactionnelles autant que possible. Une nouvelle
 
 ### 9.2 Modèle de dashboard
 
-Un dashboard contient son identifiant, nom, dates, version de schéma, références de widgets et layout (ordre, colonnes, largeur/hauteur). Le layout peut être stocké séparément pour permettre plusieurs dispositions responsive.
+Un dashboard contient son identifiant, nom, dates, version de schéma, références de widgets et layout (ordre, colonnes, largeur/hauteur). Le layout est associé au dashboard afin de conserver plusieurs dispositions responsive.
 
 Fonctions v1 : créer, renommer, dupliquer, supprimer, définir par défaut, ajouter/retirer/dupliquer un widget, réordonner, redimensionner et restaurer le layout.
 
