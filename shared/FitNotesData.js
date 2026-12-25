@@ -313,4 +313,4 @@ function clearImport() {
   if (local.fileExists(cachePath(local))) local.remove(cachePath(local));
 }
 
-module.exports = { load, importFile, clearImport };
+const FitNotesDataAPI = { load, importFile, clearImport, parseCSV, parseWorkbook, normalizeTable };\nif (typeof module !== "undefined" && module.exports) module.exports = FitNotesDataAPI;\nif (typeof window !== "undefined") window.FitNotesData = FitNotesDataAPI;
