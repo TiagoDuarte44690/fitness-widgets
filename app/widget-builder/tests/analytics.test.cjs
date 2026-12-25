@@ -39,7 +39,10 @@ test("query applies OR filters, period-independent grouping and ignores warmups"
   const result = analytics.runQuery({
     template: "line", dimension: "date", metric: "weightKg", aggregation: "max",
     bucket: "week", period: "all", exercise: "", category: "", min: "",
-    filterLogic: "OR", filterTree: { type: "group", logic: "OR", children: [\n      { field: "exercise", op: "eq", value: "Squat" },\n      { field: "exercise", op: "eq", value: "Bench" }\n    ] }
+    filterLogic: "OR", filterTree: { type: "group", logic: "OR", children: [
+      { field: "exercise", op: "eq", value: "Squat" },
+      { field: "exercise", op: "eq", value: "Bench" }
+    ] }
   }, [
     { date: "2026-01-05", exercise: "Squat", weightKg: 80, warmup: false },
     { date: "2026-01-06", exercise: "Bench", weightKg: 50, warmup: false },
