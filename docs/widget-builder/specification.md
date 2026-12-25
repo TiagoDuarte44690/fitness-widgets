@@ -55,12 +55,12 @@ Le lecteur actuel expose une table `{ headers, rows }`. Le modèle objet décrit
 ## 3. Architecture logique
 
 ```text
-Fichier XLSX / CSV
+Dépôt GitHub : data/Data.xlsx
        |
        v
-Import & validation
+Fetch & validation (SHA-256)
        |
-       +----> Source originale (Blob) + empreinte + métadonnées
+       +----> Référence de source + empreinte + métadonnées
        |
        v
 Adaptateur FitNotes
@@ -290,7 +290,7 @@ Voir `examples/widget-instance.json` pour un exemple illustratif.
 - **JSON export/restauration** : dashboards, widgets, métriques personnalisées, paramètres et dataset normalisé ; le fichier source n'est jamais réimporté et reste celui du dépôt.
 - Ne pas stocker des exports Excel volumineux dans localStorage.
 
-Les écritures doivent être transactionnelles autant que possible. Chaque nouvelle empreinte SHA-256 crée une nouvelle version logique du dataset ; le cache précédent reste utilisable hors ligne jusqu'à validation de la nouvelle source.
+Les écritures doivent être transactionnelles autant que possible. Une nouvelle empreinte SHA-256 déclenche parsing et normalisation avant remplacement du cache courant ; si la lecture échoue, le cache précédent reste utilisable hors ligne.
 
 ### 9.2 Modèle de dashboard
 
@@ -301,10 +301,10 @@ Fonctions v1 : créer, renommer, dupliquer, supprimer, définir par défaut, ajo
 ### 9.3 Portabilité et résilience
 
 - Exporter un backup complet JSON.
-- Importer avec validation et aperçu des conflits d'identifiants.
+- Restaurer un backup JSON avec validation de schéma, assainissement des identifiants, formules, filtres et layouts.
 - Prévoir migrations de schéma ascendantes.
-- Afficher la capacité de stockage et les erreurs quota.
-- Permettre suppression explicite des données locales et du fichier source.
+- Afficher l'usage/quota IndexedDB disponible et signaler les erreurs de quota.
+- Permettre la suppression explicite du cache, des widgets et des dashboards locaux ; le classeur source du dépôt n'est jamais supprimé.
 - Expliquer clairement que les données restent sur cet appareil/navigateur et ne sont pas synchronisées.
 
 ## 10. UX du Builder
@@ -312,7 +312,7 @@ Fonctions v1 : créer, renommer, dupliquer, supprimer, définir par défaut, ajo
 Assistant en cinq étapes :
 
 1. Template : choisir une visualisation et voir ses capacités.
-2. Source : vérifier le dataset GitHub chargé automatiquement et choisir le niveau de granularité.
+2. La source `data/Data.xlsx` est fixe et chargée automatiquement ; l'écran Données présente son état, sa granularité et ses diagnostics. Ce n'est pas une étape d'import.
 3. Mapping : sélectionner dimensions, métriques et agrégations.
 4. Filtres & temps : construire AND/OR, période, regroupement et comparaison.
 5. Apparence : titres, formats, couleurs, légende et aperçu.
