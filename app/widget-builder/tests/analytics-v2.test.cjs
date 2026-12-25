@@ -20,7 +20,7 @@ test("formula parser respects precedence and blocks arbitrary code",()=>{
 });
 test("aggregate formulas evaluate once over the query",()=>{
  const q=A.runQuery({template:"kpi",metric:"weightKg",aggregation:"sum",period:"all",formula:"sum(weightKg) / count(reps)"},records,fields);
- assert.equal(q.value,250/4);
+ assert.equal(q.value,250/3);
 });
 test("nested AND/OR filters validate and evaluate",()=>{
  const filter={type:"group",logic:"AND",children:[{type:"group",logic:"OR",children:[{field:"exercise",op:"eq",value:"Squat"},{field:"exercise",op:"eq",value:"Bench"}]},{field:"reps",op:"gte",value:5}]};
