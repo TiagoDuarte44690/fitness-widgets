@@ -76,6 +76,29 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
 }
 .grid .card-content .legend{flex:0 0 auto}
 .grid .card-content .chart text{font-size:9px}
+
+/* Graphiques de volume fluides : barres HTML recalculées par la grille disponible */
+.grid .card-content:has(.volume-plot){display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.volume-plot{position:relative;display:flex;flex:1 1 0;min-height:64px;width:100%;min-width:0;gap:5px;padding-top:5px}
+.volume-y-labels{flex:0 0 30px;display:flex;flex-direction:column;justify-content:space-between;text-align:right;padding:0 0 17px;color:#a3a9c2;font-size:clamp(8px,1.15vw,10px);line-height:1}
+.volume-bars{position:relative;flex:1 1 auto;min-width:0;min-height:0;display:grid;grid-template-columns:repeat(var(--volume-count),minmax(0,1fr));gap:clamp(2px,.55vw,7px);align-items:stretch}
+.volume-gridlines{position:absolute;inset:0 0 17px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.volume-gridlines i{display:block;width:100%;border-top:1px dashed #42445b}
+.volume-column{position:relative;z-index:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.volume-bar-space{width:100%;height:calc(100% - 17px);display:flex;align-items:flex-end;justify-content:center;min-height:0}
+.volume-bar{width:clamp(4px,68%,24px);max-width:100%;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;border-radius:3px 3px 1px 1px}
+.volume-strength{display:block;flex:0 0 auto;background:linear-gradient(180deg,#fa398f,#d92e83);min-height:0}
+.volume-sport{display:block;flex:0 0 auto;background:#00c8ef;min-height:0}
+.volume-x-label{height:17px;flex:0 0 17px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:clip;color:#a3a9c2;font-size:clamp(7px,1vw,9px);line-height:17px;text-align:center}
+.grid .card-content .volume-plot+.legend{flex:0 0 auto;margin:0}
+.volume-plot+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+@media(max-width:600px){
+ .volume-plot{gap:3px}
+ .volume-y-labels{flex-basis:25px;font-size:8px}
+ .volume-bars{gap:2px}
+ .volume-bar{width:72%}
+ .volume-x-label{font-size:7px}
+}
 </style></head><body><main><header><h1>Fitness Dashboard</h1><div class="tools"><button class="pill" id="edit">Organiser</button><button class="pill" id="refresh">↻</button></div></header><div id="status">Chargement…</div><div id="version" class="muted" style="font-size:11px;margin:-5px 0 14px">Version du site : vérification…</div><div class="grid" id="grid"></div></main><section id="detail" hidden><header><button class="pill" id="back">‹ Retour</button><h2 id="detailTitle"></h2></header><div id="detailBody"></div></section>
 <script>
 window.Color=class Color{constructor(hex){this.hex=hex} toString(){return this.hex}};
@@ -231,11 +254,16 @@ function addVolumeCharts(D,engine,cfg,sessions,planned,today,vc){
  const annual=months.map((label,i)=>split(sessions.filter(s=>s.date.startsWith(year+"-"+String(i+1).padStart(2,"0"))),label));
  const weeks=engine.weekly(cfg,sessions,today,Math.round((vc.load.monthsShown||4)*52/12),planned).map(w=>({label:"S"+w.weekNum,total:w.total,sport:Object.entries(w.byGroup).reduce((a,[g,v])=>a+(sport.has(g)?v:0),0)})).map(w=>({...w,strength:w.total-w.sport}));
  function graph(data){
- const max=Math.max(1,...data.map(d=>d.total)),step=280/data.length;
- let svg='<svg class="chart volumeChart" viewBox="0 0 320 158" role="img" aria-label="Volume par période">';
- for(let i=0;i<4;i++){let y=116-i*32;svg+='<path d="M32 '+y+' H312" stroke="#42445b" stroke-dasharray="3 4"/><text x="27" y="'+(y+3)+'" fill="#a3a9c2" font-size="9" text-anchor="end">'+Math.round(max*i/3)+'</text>'}
- data.forEach((d,i)=>{let x=32+i*step+step*.15,w=step*.7,h=d.total/max*96,hs=d.sport/max*96,hf=d.strength/max*96;svg+='<g><title>'+esc(d.label+' : '+Math.round(d.total))+'</title><rect x="'+x+'" y="'+(116-hf)+'" width="'+w+'" height="'+hf+'" rx="2" fill="#fa398f"/><rect x="'+x+'" y="'+(116-h)+'" width="'+w+'" height="'+hs+'" rx="2" fill="#00d2ff"/><text x="'+(x+w/2)+'" y="134" font-size="9" text-anchor="middle" fill="#a3a9c2">'+esc(d.label)+'</text></g>'});
- return svg+'</svg><div class="legend"><span style="color:#fa398f">● Renforcement</span><span style="color:#00d2ff">● Sport</span></div>';
+ const max=Math.max(1,...data.map(d=>d.total));
+ const bars=data.map(d=>{
+  const total=Math.max(0,d.total||0),strength=Math.max(0,d.strength||0),sportValue=Math.max(0,d.sport||0);
+  const height=total?Math.max(1,total/max*100):0;
+  const strengthPct=total?strength/total*100:0,sportPct=total?sportValue/total*100:0;
+  const label=String(d.label||"").replace(/^S/,"");
+  return '<div class="volume-column" title="'+esc(d.label+' : '+Math.round(total))+'"><div class="volume-bar-space"><div class="volume-bar" style="height:'+height+'%"><span class="volume-strength" style="height:'+strengthPct+'%"></span><span class="volume-sport" style="height:'+sportPct+'%"></span></div></div><span class="volume-x-label">'+esc(label)+'</span></div>';
+ }).join("");
+ const ticks=[0,1,2,3].map(i=>'<span>'+Math.round(max*(3-i)/3)+'</span>').join("");
+ return '<div class="volume-plot" role="img" aria-label="Volume par période"><div class="volume-y-labels">'+ticks+'</div><div class="volume-bars" style="--volume-count:'+data.length+'"><div class="volume-gridlines"><i></i><i></i><i></i><i></i></div>'+bars+'</div></div><div class="legend"><span style="color:#fa398f"><i style="background:#fa398f"></i>Renforcement</span><span style="color:#00d2ff"><i style="background:#00d2ff"></i>Sport</span></div>';
  }
  let a=graph(annual),w=graph(weeks);
  card("volume","Volume annuel",'<div class="value pink">'+Math.round(annual.reduce((a,b)=>a+b.total,0))+'</div><div class="muted">'+year+' · unités de charge</div>'+a,true);
