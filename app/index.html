@@ -216,12 +216,10 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
 .native-week-tile{width:100%;aspect-ratio:.9;border-radius:5px;border:1px solid #ffffff0b}
 .native-week-day small{font-size:10px;color:#fff}
 .native-load{display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap}
-.native-load-ring{width:min(44%,135px);aspect-ratio:1;border-radius:50%;position:relative;display:grid;place-items:center;flex:0 0 auto}
+.native-load-ring{width:min(100%,135px);aspect-ratio:1;border-radius:50%;position:relative;display:grid;place-items:center;flex:0 0 auto}
 .native-load-ring:after{content:"";position:absolute;inset:11%;border-radius:50%;background:var(--native-card)}
 .native-load-center{position:relative;z-index:1;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px}
 .native-load-center b{font-size:clamp(18px,4vw,27px);line-height:1.1}.native-load-center strong{font-size:10px}.native-load-center small{font-size:8px;color:var(--native-muted)}
-.native-load-stats{flex:1;min-width:110px}.native-load-stats .line{font-size:12px}
-.native-projection{margin-top:7px;padding:7px 9px;border-radius:8px;background:#211a32;font-size:11px;color:var(--native-muted)}
 .native-stackbar{display:flex;width:100%;height:9px;border-radius:20px;overflow:hidden;background:#221B36;margin:12px 0}
 .native-group-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 14px}
 .native-group{display:flex;align-items:center;gap:5px;min-width:0;font-size:11px}
@@ -386,7 +384,7 @@ previousQuotas.forEach(s=>previousRecovery[s.key]=R(D).status(cfg.activities[s.k
 const previousTop=K().rank(cfg,previousQuotas,previousRecovery).top,previousStart=D.addDays(previousSunday,-6),previousSessions=previousHistory.sessions.filter(s=>s.date>=previousStart&&s.date<=previousSunday);
 const previousQuotaHtml=previousQuotas.map(s=>'<div class="line"><b>'+esc(s.short||s.label||s.key)+'</b><span>'+s.done+'/'+s.quota+'</span></div>'+bar(s.ratio)).join("");
 card("goalPrevious","Objectif semaine précédente",'<div class="native-heading"><span class="native-sub">Bilan de la semaine écoulée</span><span class="native-badge">'+previousSessions.length+' séances · '+time(previousSessions.reduce((a,s)=>a+s.minutes,0))+'</span></div>'+previousTop.map(s=>line(s.label||s.key,s.recovery.label)).join("")+'<div class="native-sub" style="margin:10px 0 5px">Quotas réalisés</div>'+previousQuotaHtml,true);
-let load=L(D).acuteChronic(cfg,sessions,today);card("load","Charge 7 / 28 jours",nativeLoadHtml(load,planned,D,today,cfg.load.acuteDays));
+let load=L(D).acuteChronic(cfg,sessions,today);card("load","Charge 7 / 28 jours",nativeLoadHtml(load));
 addVolumeCharts(D,L(D),cfg,sessions,planned,today,volume);
 let idx=Object.fromEntries(table.headers.map((h,i)=>[h,i])),groups={},latestMonday="";for(const row of table.rows){const d=row[idx.Date];if(typeof d!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d))continue;const monday=D.mondayOf(d);if(monday>latestMonday)latestMonday=monday;}for(const row of table.rows){const d=row[idx.Date],cat=row[idx.Category];if(typeof d!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d)||D.mondayOf(d)!==latestMonday)continue;const g=rep.categories[cat];if(g){if(!groups[g.name])groups[g.name]={name:g.name,count:0,color:({chest:"#FF007F",back:"#2EE59D",biceps:"#00D2FF",triceps:"#FF9F43",legs:"#A355FF",climb:"#FFC312"})[g.color]||"#988FB2"};groups[g.name].count++;}}const totalSets=Object.values(groups).reduce((a,g)=>a+g.count,0);card("rep","Répartition musculaire",nativeRepartition(groups,totalSets,latestMonday?D.isoWeek(latestMonday):0));let configs=await Promise.all(["palier","maximum","challenges","weekend"].map(x=>json("challenges/config/"+x+".json")));
 let rows=table.rows.filter(r=>r[idx.Date]<=today&&!["1","true"].includes(String(r[idx["Is Warmup"]]).toLowerCase()));
@@ -433,14 +431,14 @@ await addProgress(table);paint();$("status").textContent="Mis à jour : "+new Da
 }catch(e){$("status").textContent="Erreur : "+e.message}}
 
 
-function nativeLoadHtml(load, planned, D, today, acuteDays){
- const ahead=(planned||[]).filter(x=>x.date>today&&x.date<=D.addDays(today,acuteDays)).reduce((a,x)=>a+(x.load||0),0),ratio=Number.isFinite(load.ratio)&&load.chronicWeekly>0?load.ratio:null,projected=load.chronicWeekly>0?(load.acute+ahead)/load.chronicWeekly:null;
+function nativeLoadHtml(load){
+ const ratio=Number.isFinite(load.ratio)&&load.chronicWeekly>0?load.ratio:null;
  const status=r=>r==null?"N/D":r<.8?"FAIBLE":r<=1.3?"OPTIMALE":r<=1.5?"ÉLEVÉE":"TRÈS ÉLEVÉE",color=r=>r==null?"#988FB2":r<.8?"#00D2FF":r<=1.3?"#2EE59D":r<=1.5?"#FF9800":"#FF2E48",pct=r=>r==null?"—":((Math.round((r-1)*100)>0?"+":"")+Math.round((r-1)*100)+"%");
  const N=48,start=225,span=270,step=span/N,gap=1.5,parts=[];
  for(let i=0;i<N;i++){const f=i*step+gap/2,t=(i+1)*step-gap/2,v=((i+.5)/N)*2,active=ratio!=null&&i<Math.ceil(Math.min(Math.max(ratio,0)/2,1)*N),c=active?(v<.8?"#00D2FF":v<1.15?"#2EE59D":v<1.3?"#E6E84A":v<1.5?"#FF9800":"#FF2E48"):"#2D2345";parts.push(c+" "+f.toFixed(2)+"deg "+t.toFixed(2)+"deg")}
  parts.push("#2D2345 "+span+"deg 360deg");
- const center=ratio==null?"<strong>N/D</strong>":'<strong style="color:'+color(ratio)+'">'+status(ratio)+'</strong><b>'+pct(ratio)+'</b><small>VS HABITUELLE</small>',forecast=projected==null?"Projection indisponible":("Après séances prévues : "+projected.toFixed(2).replace(".",",")+" · "+status(projected));
- return '<div class="native-load"><div class="native-load-ring" style="background:conic-gradient(from '+start+'deg,'+parts.join(",")+')"><div class="native-load-center">'+center+'</div></div><div class="native-load-stats">'+line("7 jours",Math.round(load.acute))+line("Moyenne / semaine",Math.round(load.chronicWeekly))+'<div class="native-projection">'+forecast+'</div></div></div>';
+ const center=ratio==null?"<strong>N/D</strong>":'<strong style="color:'+color(ratio)+'">'+status(ratio)+'</strong><b>'+pct(ratio)+'</b><small>VS HABITUELLE</small>';
+ return '<div class="native-load"><div class="native-load-ring" style="background:conic-gradient(from '+start+'deg,'+parts.join(",")+')"><div class="native-load-center">'+center+'</div></div></div>';
 }
 function nativeMonthHtml(ring, minutes, active, count, label){
  return '<div class="native-heading"><span class="native-sub">'+esc(label)+'</span><span class="native-badge">'+active+' / '+count+' jours actifs</span></div><div class="native-month-ring" style="background:conic-gradient('+ring.join(",")+')"><div class="native-ring-center"><b>'+time(minutes)+'</b><span>temps cumulé</span><span>'+active+'/'+count+' jours</span></div></div><div class="native-ring-legend"><span><i style="background:#2EE59D"></i>Actif</span><span><i style="background:#FF2E93"></i>Planifié</span><span><i style="background:#2D2345"></i>Repos</span></div>';
