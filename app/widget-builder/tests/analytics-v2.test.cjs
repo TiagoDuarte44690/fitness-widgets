@@ -37,7 +37,7 @@ test("stacked series group values by category",()=>{
 });
 test("calendar heatmap retains daily date keys and excludes warmups",()=>{
  const q=A.runQuery({template:"heatmap",dimension:"date",metric:"reps",aggregation:"sum",bucket:"month",period:"all"},records,fields);
- assert.deepEqual(q.rows.map(x=>x.label),["2026-01-05","2026-01-06","2026-01-07"]);
+ assert.equal(JSON.stringify(q.rows.map(x=>x.label)),JSON.stringify(["2026-01-05","2026-01-06","2026-01-07"]));
  assert.equal(q.filtered,3);
 });
 test("weekly buckets start on ISO Monday",()=>assert.equal(A.bucket("2026-01-07","week"),"2026-01-05"));
