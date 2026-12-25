@@ -15,7 +15,7 @@ Servir la racine du dépôt avec un serveur HTTP statique puis ouvrir `/app/widg
 - IndexedDB conserve une copie normalisée et les dashboards/widgets.
 - Aucune API analytique distante ni aucun compte n'est requis.
 - Le seul sélecteur de fichier sert à restaurer une sauvegarde JSON de dashboards/widgets ; il ne sert jamais à charger les données FitNotes et ne remplace pas le classeur GitHub.
-- Les scripts Scriptable d'origine restent séparés et inchangés.
+- Les moteurs Scriptable restent séparés ; `shared/FitNotesData.js` expose en plus son parseur XLSX au navigateur sans modifier le contrat `load` historique.
 
 ## Fonctionnalités
 
@@ -25,7 +25,7 @@ Servir la racine du dépôt avec un serveur HTTP statique puis ouvrir `/app/widg
 - Comparaison à la période précédente ou à la même période l'année précédente.
 - Formules déclaratives sécurisées : arithmétique, abs, round, min, max, sum, avg, count, ratio et percentChange ; parser AST en liste blanche, sans eval/new Function.
 - Barres empilées avec dimension de série ; calendrier journalier sur 12 mois.
-- Dashboard : créer, renommer, dupliquer, supprimer ; widgets : modifier, dupliquer, retirer et réordonner.
+- Dashboard : créer, renommer, dupliquer, supprimer ; widgets : modifier, dupliquer, retirer, déplacer par glisser-déposer ou commandes et redimensionner.
 - Adaptateurs navigateur vers les moteurs Scriptable existants : SportHistory, SportLoad, SportQuotas, SportRecovery, SportRecommend et SportConfig.
 - Résumé des séances détectées, charge aiguë/chronique, quotas et recommandations.
 - Export/import JSON des dashboards, widgets et données normalisées.
@@ -38,11 +38,11 @@ Avec Node.js 18+ :
 node --test app/widget-builder/tests/*.test.cjs
 ```
 
-Les tests couvrent les formules sûres, agrégations de formules, filtres imbriqués typés, buckets ISO, séries empilées et heatmap.
+Les tests couvrent les formules, unités, filtres, agrégations, templates, source GitHub et un parcours Chromium de chargement automatique puis sauvegarde d'un widget. Pour exécuter le test navigateur localement, installer Playwright et Chromium.
 
 ## Limites
 
 - Le chargement initial nécessite que l'application soit servie en HTTP(S), pas ouverte en `file://`.
 - Les calculs utilisent le fuseau local du navigateur pour l'affichage et les dates sportives.
 - Les formules sont numériques ; la validation d'unités personnalisées reste volontairement conservative.
-- Le layout est réordonnable via commandes monter/descendre ; la grille responsive CSS est automatique, sans redimensionnement libre pixel par pixel.
+- Le redimensionnement libre est enregistré localement ; le glisser-déposer et les commandes monter/descendre réordonnent les widgets.
