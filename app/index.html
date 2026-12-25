@@ -15,7 +15,7 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
 .grid .card{grid-column:span 2;grid-row:span 2;min-width:0;min-height:0;height:100%;overflow:hidden;display:flex;flex-direction:column;}
 .grid .card.wide{grid-column:span 4;}
 .grid .card h2{flex:0 0 auto;}
-.card-content{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;}
+.card-content{min-height:0;flex:1;overflow:auto;overscroll-behavior: auto;}
 .grid.editing .card{border:1px dashed #737796;position:relative;}
 .editbar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:-4px 0 10px;}
 .editbar button{border:1px solid #505574;border-radius:9px;background:#282d43;padding:6px 8px;font-size:11px;line-height:1.2;white-space:nowrap;}
@@ -30,7 +30,7 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
 
 /* Mise en page des widgets : contenu à l'échelle de la carte, sans miniaturisation */
 .grid .card{min-width:0;min-height:0}
-.grid .card-content{flex:1 1 auto;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;justify-content:flex-start;gap:8px;scrollbar-width:thin;scrollbar-color:#555675 transparent}
+.grid .card-content{flex:1 1 auto;min-width:0;min-height:0;overflow:auto;overscroll-behavior: auto;display:flex;flex-direction:column;justify-content:flex-start;gap:8px;scrollbar-width:thin;scrollbar-color:#555675 transparent}
 .grid .card-content>*{max-width:100%;min-width:0}
 .grid .card-content .line{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:6px 0;line-height:1.35;font-size:14px}
 .grid .card-content .value{font-size:clamp(24px,3vw,34px);line-height:1.15}
