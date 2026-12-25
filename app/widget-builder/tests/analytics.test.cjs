@@ -106,6 +106,8 @@ test("formula aggregates respect field-specific aggregation rules", () => {
   ];
   const rawWeightSum = analytics.parseFormula("sum(weightKg)", ["weightKg"]);
   assert.throws(() => analytics.validateFormula(rawWeightSum, fields), /Agrégation sum non autorisée/);
+  const disguisedWeightSum = analytics.parseFormula("sum(weightKg * 1)", ["weightKg"]);
+  assert.throws(() => analytics.validateFormula(disguisedWeightSum, fields), /somme de poids brut/);
   const workVolume = analytics.parseFormula("sum(weightKg * reps)", ["weightKg", "reps"]);
   assert.equal(analytics.validateFormula(workVolume, fields), true);
 });
