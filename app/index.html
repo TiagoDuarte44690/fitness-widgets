@@ -52,7 +52,7 @@ card("palier","Paliers de lest",phtml);card("max","Maximums",mhtml);
 let ch="";let monday=D.mondayOf(today);for(let e of configs[2].exercises){let names=e.names.map(x=>x.toLowerCase());let a=rows.filter(r=>names.includes(String(r[idx.Exercise]).toLowerCase()));let prev=a.filter(r=>r[idx.Date]<monday&&reps(r)>configs[2].minRepsExclusive);let best=Math.max(0,...prev.map(reps));let goal=Math.ceil(best*(1+configs[2].progression));let current=Math.max(0,...a.filter(r=>r[idx.Date]>=monday).map(reps));ch+=line(e.title,current+" / "+goal)+bar(goal?current/goal:0)}
 card("challenge","Challenges semaine",ch);
 let sat=D.addDays(monday,5);if(D.dayIndex(today)<5)sat=D.addDays(sat,-7);let sun=D.addDays(sat,1),wc=configs[3],wn=wc.names.map(x=>x.toLowerCase());let total=rows.filter(r=>r[idx.Date]>=sat&&r[idx.Date]<=sun&&wn.includes(String(r[idx.Exercise]).toLowerCase())).reduce((a,r)=>a+reps(r),0);card("weekend","Défi week-end",'<div class="value">'+total+' / '+wc.target+'</div>'+bar(total/wc.target));
-await addProgress(table);paint();$("status").textContent="Mis à jour : "+new Date().toLocaleString("fr-FR");
+await addProgress(table);addLoadHistory(L(D).weekly(cfg,sessions,today,12,planned));paint();$("status").textContent="Mis à jour : "+new Date().toLocaleString("fr-FR");
 }catch(e){$("status").textContent="Erreur : "+e.message}}
 
 function chart(series,unit="reps"){
@@ -76,6 +76,17 @@ async function addProgress(table){
  const html=chart(series);card(id,title,html,true);detailData[id]=html;
  }
  }catch(e){console.warn("Progression",e)}
+}
+
+
+function addLoadHistory(weeks){
+ const vals=weeks.map(w=>w.total),max=Math.max(1,...vals),x=i=>20+i*270/(weeks.length-1),y=v=>108-v/max*88;
+ let svg='<svg class="chart" viewBox="0 0 310 140" role="img" aria-label="Charge sur douze semaines">';
+ for(let i=0;i<4;i++){let yy=20+i*88/3;svg+='<path d="M20 '+yy+' H290" stroke="#42445b" stroke-dasharray="3 4"/>'}
+ svg+='<polyline fill="none" stroke="#2ee59d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="'+weeks.map((w,i)=>x(i)+','+y(w.total)).join(' ')+'"/>';
+ weeks.forEach((w,i)=>{svg+='<circle cx="'+x(i)+'" cy="'+y(w.total)+'" r="3" fill="#2ee59d"/>';if(i%3===0||i===weeks.length-1)svg+='<text x="'+x(i)+'" y="129" font-size="9" text-anchor="middle" fill="#a3a9c2">S'+w.weekNum+'</text>'});
+ svg+='</svg>';let html='<div class="value">'+Math.round(vals[vals.length-1])+'</div><div class="muted">Charge actuelle · 12 semaines</div>'+svg;
+ card("loadHistory","Historique de charge",html,true);detailData.loadHistory=html;
 }
 
 $("refresh").onclick=update;update();
