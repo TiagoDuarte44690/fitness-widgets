@@ -48,7 +48,7 @@ test("query applies OR filters, period-independent grouping and ignores warmups"
     { date: "2026-01-06", exercise: "Bench", weightKg: 50, warmup: false },
     { date: "2026-01-07", exercise: "Deadlift", weightKg: 120, warmup: false },
     { date: "2026-01-08", exercise: "Squat", weightKg: 40, warmup: true }
-  ]);
+  ], [{id:"exercise",type:"string"},{id:"weightKg",type:"number"}]);
   assert.equal(result.filtered, 2);
   assert.equal(result.rows.length, 1);
   assert.equal(result.rows[0].value, 80);
