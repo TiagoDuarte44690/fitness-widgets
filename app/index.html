@@ -60,6 +60,22 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
  .grid .card:not(.widget-h1) .card-content .value{font-size:24px}
  .grid .card.widget-h1 .card-content .line{font-size:10px}
 }
+/* Les graphiques occupent l'espace vertical restant et suivent la hauteur de la carte */
+.grid .card-content{display:flex;flex-direction:column;min-height:0}
+.grid .card-content .chart{
+ display:block;
+ flex:1 1 0;
+ height:0;
+ min-height:0;
+ max-height:none;
+ width:100%;
+ min-width:0;
+ object-fit:fill;
+ overflow:hidden;
+ margin:4px 0;
+}
+.grid .card-content .legend{flex:0 0 auto}
+.grid .card-content .chart text{font-size:9px}
 </style></head><body><main><header><h1>Fitness Dashboard</h1><div class="tools"><button class="pill" id="edit">Organiser</button><button class="pill" id="refresh">↻</button></div></header><div id="status">Chargement…</div><div id="version" class="muted" style="font-size:11px;margin:-5px 0 14px">Version du site : vérification…</div><div class="grid" id="grid"></div></main><section id="detail" hidden><header><button class="pill" id="back">‹ Retour</button><h2 id="detailTitle"></h2></header><div id="detailBody"></div></section>
 <script>
 window.Color=class Color{constructor(hex){this.hex=hex} toString(){return this.hex}};
@@ -177,7 +193,7 @@ function chart(series,unit="reps"){
  const pts=series.flatMap(x=>x.history||[]);if(!pts.length)return '<p class="muted">Aucune séance complète</p>';
  const dates=[...new Set(pts.map(x=>x.date))].sort(), vals=pts.map(x=>x.reps),lo=Math.max(0,Math.floor(Math.min(...vals)-1)),hi=Math.max(lo+1,Math.ceil(Math.max(...vals)+1));
  const X=d=>34+(dates.length===1?.5:(dates.indexOf(d)/(dates.length-1)))*260,Y=v=>112-(v-lo)/(hi-lo)*96;
- let svg='<svg class="chart" viewBox="0 0 310 140" role="img" aria-label="Progression des séances">';
+ let svg='<svg class="chart" preserveAspectRatio="none" viewBox="0 0 310 140" role="img" aria-label="Progression des séances">';
  for(let i=0;i<4;i++){let v=lo+(hi-lo)*i/3,y=Y(v);svg+='<path d="M34 '+y+' H294" stroke="#42445b" stroke-dasharray="3 4"/><text x="27" y="'+(y+3)+'" text-anchor="end" fill="#a3a9c2" font-size="9">'+Math.round(v*10)/10+'</text>'}
  for(let i=0;i<dates.length;i++){if(i%Math.max(1,Math.ceil(dates.length/5))===0||i===dates.length-1){let d=dates[i];svg+='<text x="'+X(d)+'" y="130" text-anchor="middle" fill="#a3a9c2" font-size="9">'+d.slice(8)+'/'+d.slice(5,7)+'</text>'}}
  for(let x of series){let h=x.history||[],c=x.color||"#fa398f";if(!h.length)continue;svg+='<polyline fill="none" stroke="'+c+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="'+h.map(p=>X(p.date)+','+Y(p.reps)).join(' ')+'"/>';for(let p of h)svg+='<circle cx="'+X(p.date)+'" cy="'+Y(p.reps)+'" r="3" fill="'+c+'"/>'}
@@ -199,7 +215,7 @@ async function addProgress(table){
 
 function addLoadHistory(weeks){
  const vals=weeks.map(w=>w.total),max=Math.max(1,...vals),x=i=>20+i*270/(weeks.length-1),y=v=>108-v/max*88;
- let svg='<svg class="chart" viewBox="0 0 310 140" role="img" aria-label="Charge sur douze semaines">';
+ let svg='<svg class="chart" preserveAspectRatio="none" viewBox="0 0 310 140" role="img" aria-label="Charge sur douze semaines">';
  for(let i=0;i<4;i++){let yy=20+i*88/3;svg+='<path d="M20 '+yy+' H290" stroke="#42445b" stroke-dasharray="3 4"/>'}
  svg+='<polyline fill="none" stroke="#2ee59d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="'+weeks.map((w,i)=>x(i)+','+y(w.total)).join(' ')+'"/>';
  weeks.forEach((w,i)=>{svg+='<circle cx="'+x(i)+'" cy="'+y(w.total)+'" r="3" fill="#2ee59d"/>';if(i%3===0||i===weeks.length-1)svg+='<text x="'+x(i)+'" y="129" font-size="9" text-anchor="middle" fill="#a3a9c2">S'+w.weekNum+'</text>'});
