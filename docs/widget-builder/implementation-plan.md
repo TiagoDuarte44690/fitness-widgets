@@ -55,7 +55,8 @@ Le classeur `data/Data.xlsx` est la source de vérité. Le navigateur le récup�
 - [x] Buckets jour, semaine ISO, mois, trimestre et année.
 - [x] Périodes relatives, année courante et précédente.
 - [x] Comparaison à la période précédente et à l'année précédente.
-- [x] Formules numériques avec AST en liste blanche, fonctions agrégées et gestion de division par zéro.
+- [x] Formules numériques avec AST en liste blanche, agrégats sur expressions, validation des unités et gestion de division par zéro.
+- [x] Refus de sommer le poids externe brut, y compris via une formule masquée ; le volume dérivé poids × répétitions reste sommable.
 - [x] Vérification dimensionnelle simple des unités des formules.
 - [x] Exclusion des échauffements par défaut.
 - [x] Tests unitaires de filtres, dates, formules et agrégations.
