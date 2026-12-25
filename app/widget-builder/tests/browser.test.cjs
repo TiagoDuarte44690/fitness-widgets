@@ -29,11 +29,14 @@ test("browser loads repository Data.xlsx automatically and saves a widget", { sk
     assert.match(await page.locator("#backup-file").getAttribute("accept"), /\.json/);
     await page.locator("#add-widget").click();
     await page.locator("#widget-name").fill("Test E2E FitNotes");
+    await page.locator("#formula").fill("weightKg * reps");
     await page.locator("#add-filter-group").click();
     assert.equal(await page.locator("#filter-builder .filter-group").count(), 2);
     await page.locator("#cancel-builder").click();
     await page.locator("#add-widget").click();
     await page.locator("#widget-name").fill("Test E2E FitNotes");
+    assert.equal(await page.locator("#formula").inputValue(), "");
+    assert.equal(await page.locator("#filter-builder .filter-group").count(), 1);
     await page.locator("#save-widget").click();
     await page.waitForSelector(".widget-card");
     assert.match(await page.locator("#dashboard-grid").textContent(), /Test E2E FitNotes/);
