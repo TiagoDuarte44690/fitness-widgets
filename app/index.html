@@ -60,6 +60,21 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
 .grid .card-content .legend{flex:0 0 auto}
 .grid .card-content .chart text{font-size:9px}
 
+/* Restaurer le design d'origine du widget Charge 7 / 28 jours */
+.grid .card[data-id="load"] .card-content{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px}
+.grid .card[data-id="load"] .loadGauge{
+ width:120px!important;height:120px!important;min-width:120px;max-width:120px!important;
+ min-height:120px;max-height:120px!important;aspect-ratio:1;flex:0 0 120px;
+ margin:4px auto;background:conic-gradient(var(--lc) 0 76%,#303249 76% 100%);
+ border-radius:50%;display:grid;place-items:center;
+ box-shadow:0 0 22px color-mix(in srgb,var(--lc) 20%,transparent)
+}
+.grid .card[data-id="load"] .loadValue{
+ width:82%;height:82%;border-radius:50%;display:grid;place-items:center;
+ background:#171a2a;color:var(--lc);font-size:28px;font-weight:800
+}
+.grid .card[data-id="load"] .card-content>.muted{text-align:center}
+
 /* Graphiques de volume fluides : barres HTML recalculées par la grille disponible */
 .grid .card-content:has(.volume-plot){display:flex;flex-direction:column;gap:6px;overflow:hidden}
 .volume-plot{position:relative;display:flex;flex:1 1 0;min-height:64px;width:100%;min-width:0;gap:5px;padding-top:5px}
