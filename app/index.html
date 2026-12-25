@@ -198,6 +198,37 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
 .grid.editing .card.dragging{opacity:.3;border-color:#fa398f;box-shadow:0 0 0 2px #fa398f55}
 .grid.editing .card.resizing{border-color:#fa398f;box-shadow:inset 0 0 0 2px #fa398f55}
 .grid.editing .card.resizing:before{border-color:#fa398f}
+</style><style>
+:root{--native-card:#161124;--native-border:#2D2345;--native-muted:#988FB2;--native-pink:#FF2E93}
+.grid .card{background:var(--native-card);border:1px solid var(--native-border);box-shadow:none;border-radius:20px}
+.grid .card h2{color:#fff;letter-spacing:-.02em}.grid .card-content{color:#fff}
+.native-sub{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--native-muted)}
+.native-badge{display:inline-flex;padding:3px 8px;border:1px solid var(--native-border);border-radius:6px;background:#211a32;color:var(--native-pink);font-size:10px;font-weight:700;white-space:nowrap}
+.native-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.native-month-ring{width:min(68%,170px);aspect-ratio:1;border-radius:50%;margin:8px auto;display:grid;place-items:center;position:relative}
+.native-month-ring:after{content:"";position:absolute;inset:13%;border-radius:50%;background:var(--native-card)}
+.native-ring-center{z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
+.native-ring-center b{font-size:23px;line-height:1.1}.native-ring-center span{font-size:10px;color:var(--native-muted)}
+.native-ring-legend{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:10px;color:var(--native-muted)}
+.native-ring-legend i,.native-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
+.native-week-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:12px}
+.native-week-day{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.native-week-tile{width:100%;aspect-ratio:.9;border-radius:5px;border:1px solid #ffffff0b}
+.native-week-day small{font-size:10px;color:#fff}
+.native-load{display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap}
+.native-load-ring{width:min(44%,150px);aspect-ratio:1;border-radius:50%;position:relative;display:grid;place-items:center;flex:0 0 auto}
+.native-load-ring:after{content:"";position:absolute;inset:11%;border-radius:50%;background:var(--native-card)}
+.native-load-center{position:relative;z-index:1;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px}
+.native-load-center b{font-size:clamp(18px,4vw,27px);line-height:1.1}.native-load-center strong{font-size:10px}.native-load-center small{font-size:8px;color:var(--native-muted)}
+.native-load-stats{flex:1;min-width:110px}.native-load-stats .line{font-size:12px}
+.native-projection{margin-top:7px;padding:7px 9px;border-radius:8px;background:#211a32;font-size:11px;color:var(--native-muted)}
+.native-stackbar{display:flex;width:100%;height:9px;border-radius:20px;overflow:hidden;background:#221B36;margin:12px 0}
+.native-group-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 14px}
+.native-group{display:flex;align-items:center;gap:5px;min-width:0;font-size:11px}
+.native-group .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.native-group b{white-space:nowrap;font-size:10px}.native-group em{font-style:normal;color:var(--native-muted);font-size:10px}
+.native-legend{display:flex;flex-wrap:wrap;gap:7px 12px;font-size:10px;color:var(--native-muted);margin-top:6px}
+.native-chart{display:block;width:100%;height:auto;min-height:100px;overflow:visible}
+.native-empty{color:var(--native-muted);font-size:12px;text-align:center;padding:18px 4px}
 </style></head><body><main><header><h1>Fitness Dashboard</h1><div class="tools"><button class="pill" id="refresh">↻</button></div></header><div id="status">Chargement…</div><div id="version" class="muted" style="font-size:11px;margin:-5px 0 14px">Version du site : vérification…</div><div class="grid" id="grid"></div></main><section id="detail" hidden><header><button class="pill" id="back">‹ Retour</button><h2 id="detailTitle"></h2></header><div id="detailBody"></div></section>
 <script>
 window.Color=class Color{constructor(hex){this.hex=hex} toString(){return this.hex}};
@@ -330,7 +361,7 @@ let table=reader.normalizeTable(await reader.parseWorkbook(btoa(binary))),today=
 let q=Q(D).compute(cfg,sessions,today),pq=Q(D).compute(cfg,planned,today),rec={};q.forEach((s,i)=>{s.planned=pq[i].done;rec[s.key]=R(D).status(cfg.activities[s.key],s.lastDate,today)});let top=K().rank(cfg,q,rec).top;
 let month=today.slice(0,7),n=new Date(Number(today.slice(0,4)),Number(today.slice(5,7)),0).getDate(),days=new Set(sessions.filter(s=>s.date.startsWith(month)).map(s=>s.date)),mins=sessions.filter(s=>s.date.startsWith(month)).reduce((a,s)=>a+s.minutes,0);
 let ring=[];for(let i=1;i<=n;i++){let d=month+"-"+String(i).padStart(2,"0");ring.push((days.has(d)?"#2ee59d":planned.some(s=>s.date===d)?"#a355ff":"#2d2345")+" "+((i-1)*100/n)+"% "+((i-1)*100/n+75/n)+"%, #161124 "+((i-1)*100/n+75/n)+"% "+(i*100/n)+"%")}
-cards=[];detailData={};card("regular","Régularité",'<div class="ring" style="background:conic-gradient('+ring.join(",")+')"><div class="inner"><b>'+time(mins)+'</b><span class="muted">'+days.size+'/'+n+' jours</span></div></div>');
+cards=[];detailData={};const monthLabel=new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric"}).format(new Date(Number(today.slice(0,4)),Number(today.slice(5,7))-1,1));card("regular","Régularité",nativeMonthHtml(ring,mins,days.size,n,monthLabel));card("regularWeek","Régularité · semaine",nativeWeekRegularity(D,sessions,today));
 let ts=sessions.filter(s=>s.date===today),ps=planned.filter(s=>s.date===today);let names=s=>cfg.activities[s.key]?.label||s.key;
 card("today","Séances du jour",'<div class="value">'+time(ts.reduce((a,s)=>a+s.minutes,0))+'</div>'+ts.map(s=>line(names(s),time(s.minutes))).join("")+(ps.length?'<p class="muted">À réaliser</p>'+ps.map(s=>line(names(s),time(s.minutes))).join(""):""));
 let quota=q.map(s=>'<div class="line"><b>'+esc(s.short||s.label||s.key)+'</b><span>'+s.done+'/'+s.quota+'</span></div>'+bar(s.ratio)).join("");
@@ -338,11 +369,9 @@ let todo=top.map(s=>line(s.label||s.key,s.recovery.label)).join("");
 card("goal","Objectif semaine",'<div class="muted">À faire</div>'+todo+quota,true);
 
 let load=L(D).acuteChronic(cfg,sessions,today);let ratio=load.ratio,lc=ratio==null?"#988fb2":ratio<0.6?"#f04c64":ratio<0.8?"#ff9f1c":ratio<=1.3?"#2ee59d":ratio<=1.5?"#ff9f1c":"#f04c64";
-card("load","Charge 7 / 28 jours",'<div class="loadGauge" style="--lc:'+lc+'"><div class="loadValue">'+(ratio==null?"—":ratio.toFixed(2))+'</div></div><div class="muted" style="text-align:center">Ratio 7 j / 28 j</div>'+line("7 jours",Math.round(load.acute))+line("Moy. / semaine",Math.round(load.chronicWeekly)));
+let load=L(D).acuteChronic(cfg,sessions,today);card("load","Charge 7 / 28 jours",nativeLoadHtml(load,planned,D,today,cfg.load.acuteDays));
 addVolumeCharts(D,L(D),cfg,sessions,planned,today,volume);
-let from=D.mondayOf(today),idx=Object.fromEntries(table.headers.map((h,i)=>[h,i])),groups={};for(let row of table.rows){let d=row[idx.Date],cat=row[idx.Category];if(d<from||d>today||["1","true"].includes(String(row[idx["Is Warmup"]]).toLowerCase()))continue;let g=rep.categories[cat];if(g)groups[g.name]=(groups[g.name]||0)+1}
-card("rep","Répartition musculaire",Object.entries(groups).map(([k,v])=>line(k,v)).join("")||"Aucune série");
-let configs=await Promise.all(["palier","maximum","challenges","weekend"].map(x=>json("challenges/config/"+x+".json")));
+let idx=Object.fromEntries(table.headers.map((h,i)=>[h,i])),groups={},latestMonday="";for(const row of table.rows){const d=row[idx.Date];if(typeof d!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d))continue;const monday=D.mondayOf(d);if(monday>latestMonday)latestMonday=monday;}for(const row of table.rows){const d=row[idx.Date],cat=row[idx.Category];if(typeof d!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d)||D.mondayOf(d)!==latestMonday)continue;const g=rep.categories[cat];if(g){if(!groups[g.name])groups[g.name]={name:g.name,count:0,color:({chest:"#FF007F",back:"#2EE59D",biceps:"#00D2FF",triceps:"#FF9F43",legs:"#A355FF",climb:"#FFC312"})[g.color]||"#988FB2"};groups[g.name].count++;}}const totalSets=Object.values(groups).reduce((a,g)=>a+g.count,0);card("rep","Répartition musculaire",nativeRepartition(groups,totalSets,latestMonday?D.isoWeek(latestMonday):0));let configs=await Promise.all(["palier","maximum","challenges","weekend"].map(x=>json("challenges/config/"+x+".json")));
 let rows=table.rows.filter(r=>r[idx.Date]<=today&&!["1","true"].includes(String(r[idx["Is Warmup"]]).toLowerCase()));
 let match=(r,regex)=>new RegExp(regex,"i").test(String(r[idx.Exercise]||""));
 let weight=r=>Number(r[idx["Weight (kg)"]])||0, reps=r=>Number(r[idx.Reps])||0;
@@ -354,6 +383,34 @@ card("challenge","Challenges semaine",ch);
 let sat=D.addDays(monday,5);if(D.dayIndex(today)<5)sat=D.addDays(sat,-7);let sun=D.addDays(sat,1),wc=configs[3],wn=wc.names.map(x=>x.toLowerCase());let total=rows.filter(r=>r[idx.Date]>=sat&&r[idx.Date]<=sun&&wn.includes(String(r[idx.Exercise]).toLowerCase())).reduce((a,r)=>a+reps(r),0);card("weekend","Défi week-end",'<div class="value">'+total+' / '+wc.target+'</div>'+bar(total/wc.target));
 await addProgress(table);paint();$("status").textContent="Mis à jour : "+new Date().toLocaleString("fr-FR");
 }catch(e){$("status").textContent="Erreur : "+e.message}}
+
+
+function nativeLoadHtml(load, planned, D, today, acuteDays){
+ const ahead=(planned||[]).filter(x=>x.date>today&&x.date<=D.addDays(today,acuteDays)).reduce((a,x)=>a+(x.load||0),0),ratio=Number.isFinite(load.ratio)&&load.chronicWeekly>0?load.ratio:null,projected=load.chronicWeekly>0?(load.acute+ahead)/load.chronicWeekly:null;
+ const status=r=>r==null?"N/D":r<.8?"FAIBLE":r<=1.3?"OPTIMALE":r<=1.5?"ÉLEVÉE":"TRÈS ÉLEVÉE",color=r=>r==null?"#988FB2":r<.8?"#00D2FF":r<=1.3?"#2EE59D":r<=1.5?"#FF9800":"#FF2E48",pct=r=>r==null?"—":((Math.round((r-1)*100)>0?"+":"")+Math.round((r-1)*100)+"%");
+ const N=48,start=225,span=270,step=span/N,gap=1.5,parts=[];
+ for(let i=0;i<N;i++){const f=i*step+gap/2,t=(i+1)*step-gap/2,v=((i+.5)/N)*2,active=ratio!=null&&i<Math.ceil(Math.min(Math.max(ratio,0)/2,1)*N),c=active?(v<.8?"#00D2FF":v<1.15?"#2EE59D":v<1.3?"#E6E84A":v<1.5?"#FF9800":"#FF2E48"):"#2D2345";parts.push(c+" "+f.toFixed(2)+"deg "+t.toFixed(2)+"deg")}
+ parts.push("#2D2345 "+span+"deg 360deg");
+ const center=ratio==null?"<strong>N/D</strong>":'<strong style="color:'+color(ratio)+'">'+status(ratio)+'</strong><b>'+pct(ratio)+'</b><small>VS HABITUELLE</small>',forecast=projected==null?"Projection indisponible":("Après séances prévues : "+projected.toFixed(2).replace(".",",")+" · "+status(projected));
+ return '<div class="native-load"><div class="native-load-ring" style="background:conic-gradient(from '+start+'deg,'+parts.join(",")+')"><div class="native-load-center">'+center+'</div></div><div class="native-load-stats">'+line("7 jours",Math.round(load.acute))+line("Moyenne / semaine",Math.round(load.chronicWeekly))+'<div class="native-projection">'+forecast+'</div></div></div>';
+}
+function nativeMonthHtml(ring, minutes, active, count, label){
+ return '<div class="native-heading"><span class="native-sub">'+esc(label)+'</span><span class="native-badge">'+active+' / '+count+' jours actifs</span></div><div class="native-month-ring" style="background:conic-gradient('+ring.join(",")+')"><div class="native-ring-center"><b>'+time(minutes)+'</b><span>temps cumulé</span><span>'+active+'/'+count+' jours</span></div></div><div class="native-ring-legend"><span><i style="background:#2EE59D"></i>Actif</span><span><i style="background:#FF2E93"></i>Planifié</span><span><i style="background:#2D2345"></i>Repos</span></div>';
+}
+function nativeWeekRegularity(D,sessions,today){
+ const monday=D.mondayOf(today),active=new Set(sessions.map(x=>x.date)),days=["L","M","M","J","V","S","D"];
+ const tiles=days.map((label,i)=>{let known=0,hits=0;for(let w=0;w<3;w++){const date=D.addDays(monday,i-7*w);if(date>today)continue;known++;if(active.has(date))hits++}
+  const ratio=known?hits/known:0,off=[20,38,32],on=[102,217,165],rgb=off.map((v,j)=>Math.round(v+(on[j]-v)*ratio).toString(16).padStart(2,"0")).join(""),date=D.addDays(monday,i);
+  return '<div class="native-week-day"><div class="native-week-tile" title="'+hits+'/'+known+' semaines" style="background:#'+rgb+(date===today?';outline:2px solid #fff;outline-offset:1px':'')+'"></div><small>'+label+'</small></div>';
+ }).join("");
+ return '<div class="native-heading"><span class="native-sub">Fréquence habituelle · 3 semaines</span><span class="native-badge">Semaine '+D.isoWeek(monday)+'</span></div><div class="native-week-days">'+tiles+'</div>';
+}
+function nativeRepartition(groups,totalSets,weekNum){
+ const colors={chest:"#FF007F",back:"#2EE59D",Biceps:"#00D2FF",Triceps:"#FF9F43",legs:"#A355FF",climb:"#FFC312"},sorted=Object.values(groups).sort((a,b)=>b.count-a.count);
+ const bar=sorted.map(g=>'<span style="width:'+(totalSets?g.count/totalSets*100:0)+'%;background:'+(g.color||colors[g.name]||"#988FB2")+'"></span>').join("");
+ const rows=sorted.slice(0,6).map(g=>'<div class="native-group"><span style="color:'+(g.color||colors[g.name]||"#988FB2")+'">●</span><span class="name">'+esc(g.name)+'</span><b>'+g.count+'s</b><em>('+(totalSets?Math.round(g.count/totalSets*100):0)+'%)</em></div>').join("");
+ return '<div class="native-heading"><span class="native-sub">'+totalSets+' séries ciblées</span><span class="native-badge">Semaine '+weekNum+'</span></div><div class="native-stackbar">'+bar+'</div><div class="native-group-grid">'+(rows||'<span class="native-empty">Aucune série</span>')+'</div>';
+}
 
 function chart(series,unit="reps"){
  const pts=series.flatMap(x=>x.history||[]);if(!pts.length)return '<p class="muted">Aucune séance complète</p>';
