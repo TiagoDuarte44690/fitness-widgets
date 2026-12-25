@@ -192,7 +192,7 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
 .grid .card.dragging{opacity:.22;transform:scale(.98);border-color:#fa398f;}
 
 /* Édition directe au toucher : appui long pour déplacer, bords pour redimensionner */
-.grid.editing .card{position:relative;border:1px solid #56516f;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.grid.editing .card{position:relative;border:1px solid #56516f;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .grid.editing .card:before{content:"";position:absolute;inset:0;z-index:3;border:2px solid transparent;border-radius:inherit;pointer-events:none}
 .grid.editing .card:after{content:"";position:absolute;z-index:4;right:9px;bottom:8px;width:13px;height:13px;border-right:2px solid #fa398f;border-bottom:2px solid #fa398f;opacity:.65;pointer-events:none}
 .grid.editing .card h2,.grid.editing .card-content{pointer-events:none}
