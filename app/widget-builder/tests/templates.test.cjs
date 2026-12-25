@@ -1,0 +1,11 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const code=fs.readFileSync(require("node:path").join(__dirname,"../templates.js"),"utf8");
+const sandbox={window:{}};vm.runInNewContext(code,sandbox);
+const registry=sandbox.window.FitnessTemplates;
+const fields=[{id:"date",type:"date"},{id:"exercise",type:"string"},{id:"weightKg",type:"number"}];
+test("all required templates are registered",()=>{assert.equal(registry.list.length,8);for(const id of ["kpi","line","area","bar","stacked-bar","donut","heatmap","table"])assert.ok(registry.list.some(x=>x.id===id));});
+test("stacked bars require a series dimension",()=>{assert.throws(()=>registry.validate({template:"stacked-bar",dimension:"date",metric:"weightKg",aggregation:"sum"},fields));assert.equal(registry.validate({template:"stacked-bar",dimension:"date",metric:"weightKg",seriesDimension:"exercise",aggregation:"sum"},fields),true);});
+test("time series and heatmap require the date dimension",()=>{assert.throws(()=>registry.validate({template:"line",dimension:"exercise",metric:"weightKg",aggregation:"sum"},fields));assert.throws(()=>registry.validate({template:"heatmap",dimension:"exercise",metric:"weightKg",aggregation:"sum"},fields));});
