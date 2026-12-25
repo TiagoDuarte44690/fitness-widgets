@@ -41,25 +41,8 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
 .grid .card-content .chart{display:block;width:100%;height:auto;max-height:none;min-height:0;flex:0 0 auto;object-fit:contain;margin:8px 0}
 .grid .card-content .legend{font-size:12px;gap:6px 12px;line-height:1.4}
 .grid .card-content p{margin:5px 0}
-.grid .card.widget-h1{padding:9px}
-.grid .card.widget-h1 h2{font-size:13px;line-height:1.2;margin-bottom:6px}
-.grid .card.widget-h1 .card-content{gap:3px}
-.grid .card.widget-h1 .card-content .line{font-size:11px;margin:2px 0;line-height:1.25}
-.grid .card.widget-h1 .card-content .value{font-size:20px}
-.grid .card.widget-h1 .card-content .muted{font-size:10px}
-.grid .card.widget-h1 .card-content .chart{max-height:none;width:100%;margin:3px 0}
-.grid .card.widget-h1 .card-content .ring,.grid .card.widget-h1 .card-content .loadGauge{width:min(100%,72px)}
-.grid .card.widget-h1 .card-content .inner b{font-size:14px}
-.grid .card.widget-h1 .card-content .legend{font-size:9px}
-.grid .card.widget-w1 .card-content .line{align-items:flex-start;flex-direction:column;gap:2px}
-.grid .card.widget-w1 .card-content .value{font-size:clamp(20px,2.5vw,28px)}
-.grid .card.widget-w1 .card-content .ring,.grid .card.widget-w1 .card-content .loadGauge{width:min(100%,110px)}
-.grid .card.widget-w1 .card-content .chart{width:100%;max-height:none}
-@media(max-width:600px){
- .grid .card:not(.widget-h1) .card-content .line{font-size:13px}
- .grid .card:not(.widget-h1) .card-content .value{font-size:24px}
- .grid .card.widget-h1 .card-content .line{font-size:10px}
-}
+/* Pas de réduction automatique du contenu selon la taille du widget : le redimensionnement reste manuel. */
+
 /* Les graphiques occupent l'espace vertical restant et suivent la hauteur de la carte */
 .grid .card-content{display:flex;flex-direction:column;min-height:0}
 .grid .card-content .chart{
