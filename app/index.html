@@ -200,10 +200,11 @@ function bar(n){return '<div class="track"><div class="fill" style="width:'+Math
 function show(id){let c=cards.find(x=>x.id===id);if(!c)return;$("detailTitle").textContent=c.title;$("detailBody").innerHTML="";if(false){let f=document.createElement("iframe");f.src="volume.html";$("detailBody").append(f)}else{$("detailBody").innerHTML='<div class="card">'+(detailData[id]||c.html)+'</div>'}$("detail").hidden=false;document.body.style.overflow="hidden"}
 $("back").onclick=()=>{$("detail").hidden=true;$("detailBody").innerHTML="";document.body.style.overflow=""};
 
-let editing=true, layout={order:[],sizes:{}};
+let editing=true, layout={order:[],sizes:{},positions:{}};
 try{layout=JSON.parse(localStorage.getItem("fitness-layout")||"null")||layout}catch{}
 layout.order=Array.isArray(layout.order)?layout.order:[];
 layout.sizes=layout.sizes&&typeof layout.sizes==="object"?layout.sizes:{};
+layout.positions=layout.positions&&typeof layout.positions==="object"?layout.positions:{};
 function saveLayout(){try{localStorage.setItem("fitness-layout",JSON.stringify(layout))}catch(e){console.warn("Mise en page non sauvegardée",e)}}
 function ordered(){let ids=layout.order||[];return [...cards].sort((a,b)=>(ids.includes(a.id)?ids.indexOf(a.id):999)-(ids.includes(b.id)?ids.indexOf(b.id):999))}
 function dimensions(c){
@@ -214,46 +215,51 @@ function dimensions(c){
 function paint(){
  const list=ordered();$("grid").classList.toggle("editing",editing);
  $("grid").innerHTML=list.map(c=>{
-  const z=dimensions(c);
-  return '<article class="card widget-w'+z.w+' widget-h'+z.h+' '+(z.w===4?'wide':'')+'" data-id="'+esc(c.id)+'" style="grid-column:span '+z.w+';grid-row:span '+z.h+'"><h2>'+esc(c.title)+'</h2><div class="card-content">'+c.html+'</div></article>';
+  const z=dimensions(c),p=layout.positions[c.id];
+  const placement=p&&Number.isFinite(Number(p.col))&&Number.isFinite(Number(p.row))
+   ?'grid-column:'+Math.max(1,Math.min(4,Number(p.col)))+' / span '+z.w+';grid-row:'+Math.max(1,Number(p.row))+' / span '+z.h
+   :'grid-column:span '+z.w+';grid-row:span '+z.h;
+  return '<article class="card widget-w'+z.w+' widget-h'+z.h+' '+(z.w===4?'wide':'')+'" data-id="'+esc(c.id)+'" style="'+placement+'"><h2>'+esc(c.title)+'</h2><div class="card-content">'+c.html+'</div></article>';
  }).join("");
+ // Attribue une position fixe aux widgets existants qui n'en avaient pas encore.
+ let changed=false;
+ list.forEach(c=>{if(!layout.positions[c.id]){const el=$('grid').querySelector('[data-id="'+CSS.escape(c.id)+'"]'),cs=getComputedStyle(el);layout.positions[c.id]={col:Number(cs.gridColumnStart)||1,row:Number(cs.gridRowStart)||1};changed=true;}});
+ if(changed)saveLayout();
  if(editing)bindDrag();
 }
 
 function bindDrag(){
  const grid=$("grid");let gesture=null,timer=null;
  const zone=document.createElement("div");zone.className="drop-zone";zone.setAttribute("aria-hidden","true");grid.append(zone);
- const orderedWithoutDrag=()=>ordered().filter(c=>c.id!==gesture?.id);
+ function overlaps(col,row,w,h,p,other){
+  const q=layout.positions[other.id];if(!q)return false;
+  const z=dimensions(other),a=Number(q.col)||1,b=Number(q.row)||1;
+  return col<a+z.w&&col+w>a&&row<b+z.h&&row+h>b;
+ }
  function locate(e){
   const z=dimensions(cards.find(c=>c.id===gesture.id)),rect=grid.getBoundingClientRect();
   const style=getComputedStyle(grid),gap=parseFloat(style.columnGap)||0,rowGap=parseFloat(style.rowGap)||0;
   const cols=4,cellW=(grid.clientWidth-gap*(cols-1))/cols,rowH=parseFloat(style.gridAutoRows)||112;
-  const x=Math.max(0,Math.min(grid.clientWidth-1,e.clientX-rect.left+grid.scrollLeft));
-  const y=Math.max(0,e.clientY-rect.top+grid.scrollTop),col=Math.min(cols-1,Math.floor(x/(cellW+gap)));
-  const left=col*(cellW+gap),top=Math.max(0,Math.floor(y/(rowH+rowGap)))*(rowH+rowGap);
-  zone.style.left=left+"px";zone.style.top=top+"px";
-  zone.style.width=(cellW*z.w+gap*(z.w-1))+"px";zone.style.height=(rowH*z.h+rowGap*(z.h-1))+"px";zone.classList.add("visible");
-  const px=left+Math.min(cellW*z.w,Math.max(0,x-left)),py=top+Math.max(0,y-top),candidates=orderedWithoutDrag();let index=candidates.length;
-  for(let i=0;i<candidates.length;i++){
-   const node=grid.querySelector('[data-id="'+CSS.escape(candidates[i].id)+'"]');if(!node)continue;
-   const r=node.getBoundingClientRect(),cy=r.top-rect.top+grid.scrollTop+r.height/2,cx=r.left-rect.left+grid.scrollLeft+r.width/2;
-   if(cy>py+rowH*.15||(Math.abs(cy-py)<=rowH*.85&&cx>px)){index=i;break;}
-  }
-  gesture.insertIndex=index;
+  const x=Math.max(0,e.clientX-rect.left+grid.scrollLeft),y=Math.max(0,e.clientY-rect.top+grid.scrollTop);
+  let col=Math.max(1,Math.min(cols-z.w+1,Math.floor(x/(cellW+gap))+1));
+  let row=Math.max(1,Math.floor(y/(rowH+rowGap))+1);
+  // Cherche la première zone libre vers le bas sans déplacer les autres widgets.
+  const others=cards.filter(c=>c.id!==gesture.id);
+  while(others.some(c=>overlaps(col,row,z.w,z.h,null,c)))row++;
+  gesture.position={col,row};
+  zone.style.left=((col-1)*(cellW+gap))+"px";
+  zone.style.top=((row-1)*(rowH+rowGap))+"px";
+  zone.style.width=(cellW*z.w+gap*(z.w-1))+"px";
+  zone.style.height=(rowH*z.h+rowGap*(z.h-1))+"px";
+  zone.classList.add("visible");
  }
  function clearGesture(e,commit){
   if(!gesture||gesture.pointer!==e.pointerId)return;
   clearTimeout(timer);const g=gesture;gesture=null;
   zone.classList.remove("visible");grid.classList.remove("drag-active");
-  if(commit&&g.mode==="move"){
-   locateFinal(g,e);
-   const ids=ordered().filter(c=>c.id!==g.id).map(c=>c.id);
-   ids.splice(Math.max(0,Math.min(ids.length,g.insertIndex)),0,g.id);layout.order=ids;
-  }else if(commit&&g.mode==="resize"){layout.sizes[g.id]=g.size;}
+  if(commit&&g.mode==="move"&&g.position){layout.positions[g.id]=g.position;}
+  else if(commit&&g.mode==="resize"){layout.sizes[g.id]=g.size;}
   paint();saveLayout();
- }
- function locateFinal(g,e){
-  gesture=g;locate(e);gesture=null;
  }
  grid.querySelectorAll(".card").forEach(el=>{
   el.addEventListener("pointerdown",e=>{
@@ -262,7 +268,7 @@ function bindDrag(){
    const edges={left:e.clientX-rect.left<edge,right:rect.right-e.clientX<edge,top:e.clientY-rect.top<edge,bottom:rect.bottom-e.clientY<edge};
    const resizing=edges.left||edges.right||edges.top||edges.bottom;
    const c=cards.find(x=>x.id===el.dataset.id),z=dimensions(c);
-   gesture={id:el.dataset.id,pointer:e.pointerId,el,startX:e.clientX,startY:e.clientY,edges,mode:resizing?"resize":"move",size:{...z},initial:{...z},activated:false,insertIndex:0};
+   gesture={id:el.dataset.id,pointer:e.pointerId,el,startX:e.clientX,startY:e.clientY,edges,mode:resizing?"resize":"move",size:{...z},initial:{...z},activated:false,position:layout.positions[el.dataset.id]};
    timer=setTimeout(()=>{
     if(!gesture)return;gesture.activated=true;grid.classList.add("drag-active");el.classList.add(gesture.mode==="move"?"dragging":"resizing");
     try{el.setPointerCapture(e.pointerId)}catch{}
