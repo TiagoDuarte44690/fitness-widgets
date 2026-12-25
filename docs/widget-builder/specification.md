@@ -296,7 +296,7 @@ Les écritures doivent être transactionnelles autant que possible. Une nouvelle
 
 Un dashboard contient son identifiant, nom, dates, version de schéma, références de widgets et layout (ordre, colonnes, largeur/hauteur). Le layout est associé au dashboard afin de conserver plusieurs dispositions responsive.
 
-Fonctions v1 : créer, renommer, dupliquer, supprimer, définir par défaut, ajouter/retirer/dupliquer un widget, réordonner, redimensionner et restaurer le layout.
+Fonctions v1 : créer, renommer, dupliquer, supprimer, mémoriser le dernier dashboard actif, ajouter/retirer/dupliquer un widget, réordonner et redimensionner le layout.
 
 ### 9.3 Portabilité et résilience
 
@@ -309,13 +309,14 @@ Fonctions v1 : créer, renommer, dupliquer, supprimer, définir par défaut, ajo
 
 ## 10. UX du Builder
 
-Assistant en cinq étapes :
+Assistant en quatre étapes :
 
 1. Template : choisir une visualisation et voir ses capacités.
-2. La source `data/Data.xlsx` est fixe et chargée automatiquement ; l'écran Données présente son état, sa granularité et ses diagnostics. Ce n'est pas une étape d'import.
-3. Mapping : sélectionner dimensions, métriques et agrégations.
-4. Filtres & temps : construire AND/OR, période, regroupement et comparaison.
-5. Apparence : titres, formats, couleurs, légende et aperçu.
+2. Mapping : sélectionner dimensions, métriques et agrégations.
+3. Filtres & temps : construire AND/OR, période, regroupement et comparaison.
+4. Apparence : titres, formats, couleurs, légende et aperçu.
+
+La source `data/Data.xlsx` est fixe et chargée automatiquement ; son état, sa granularité et ses diagnostics sont présentés dans l'écran Données, pas dans une étape d'import.
 
 Exigences UX :
 
@@ -323,7 +324,7 @@ Exigences UX :
 - Nombre de lignes incluses/exclues et avertissements de données manquantes.
 - Validation inline et explication des champs incompatibles.
 - Valeurs par défaut raisonnables, sans masquer les agrégations appliquées.
-- L'utilisateur peut sauvegarder un brouillon incomplet.
+- L'utilisateur peut sauvegarder une configuration valide ; la sauvegarde de brouillons incomplets reste une amélioration future.
 - L'aperçu utilise exactement le même Query Engine que le dashboard final.
 
 ## 11. Contrats de modules recommandés
