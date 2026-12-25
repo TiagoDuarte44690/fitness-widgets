@@ -55,7 +55,8 @@ test("browser loads repository Data.xlsx automatically and saves a widget", { sk
     page.on("dialog", dialog => dialog.accept());
     await page.locator('[data-view="data"]').click();
     await page.locator("#clear-local").click();
-    await page.waitForFunction(() => /^[1-9]\d* enregistrements$/.test(document.querySelector("#row-count")?.textContent || ""), null, { timeout: 45000 });
+    await page.waitForFunction(() => !document.querySelector("#dashboard-grid")?.textContent.includes("Test E2E FitNotes"), null, { timeout: 45000 });
+    assert.match(await page.locator("#import-message").textContent(), /Source GitHub synchronisée/);
     assert.doesNotMatch(await page.locator("#dashboard-grid").textContent(), /Test E2E FitNotes/);
     assert.deepEqual(pageErrors, []);
   } finally {
