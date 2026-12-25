@@ -61,3 +61,40 @@ test("query supports safe per-record formulas", () => {
   }, [{ date: "2026-01-05", weightKg: 20, reps: 5, warmup: false }]);
   assert.equal(result.value, 100);
 });
+
+test("date filters compare ISO calendar dates lexicographically", () => {
+  const filter = { field: "date", op: "gt", value: "2026-03-10" };
+  assert.equal(analytics.matches(filter, { date: "2026-03-11" }), true);
+  assert.equal(analytics.matches(filter, { date: "2026-03-09" }), false);
+});
+test("formula units preserve dimensions and reject incompatible addition", () => {
+  const fields = [{ id: "weightKg", type: "number", unit: "kg" }, { id: "reps", type: "number", unit: "reps" }];
+  const ast = analytics.parseFormula("weightKg * reps", fields.map(f => f.id));
+  assert.equal(analytics.inferUnit(ast, fields), "kg·reps");
+  assert.throws(() => analytics.inferUnit(analytics.parseFormula("weightKg + reps", fields.map(f => f.id)), fields), /Unités incompatibles/);
+});
+test("aggregate formulas evaluate within the filtered group", () => {
+  const result = analytics.runQuery({
+    template: "kpi", metric: "weightKg", aggregation: "sum", period: "all",
+    formula: "sum(weightKg) / count(reps)", exercise: "", category: "", min: ""
+  }, [
+    { date: "2026-03-01", weightKg: 20, reps: 5, warmup: false },
+    { date: "2026-03-02", weightKg: 30, reps: 10, warmup: false }
+  ], [{ id: "weightKg", type: "number", unit: "kg" }, { id: "reps", type: "number", unit: "reps" }]);
+  assert.equal(result.value, 25);
+});
+test("typed filters support IN, BETWEEN and empty checks", () => {
+  const fields = [
+    { id: "exercise", type: "string" },
+    { id: "weightKg", type: "number" },
+    { id: "date", type: "date" }
+  ];
+  const tree = { type: "group", logic: "AND", children: [
+    { field: "exercise", op: "in", value: ["Squat", "Bench"] },
+    { field: "weightKg", op: "between", value: [20, 100] },
+    { field: "date", op: "between", value: ["2026-01-01", "2026-12-31"] }
+  ] };
+  assert.doesNotThrow(() => analytics.validateFilter(tree, fields));
+  assert.equal(analytics.matches(tree, { exercise: "Bench", weightKg: 60, date: "2026-06-01" }), true);
+  assert.equal(analytics.matches({ field: "exercise", op: "isEmpty" }, { exercise: null }), true);
+});
