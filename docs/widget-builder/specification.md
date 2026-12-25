@@ -10,7 +10,7 @@ Faire évoluer `fitness-widgets` d'une collection de widgets Scriptable et de pa
 
 Le Widget Builder doit séparer strictement :
 
-1. **Données** : import, conservation du brut, normalisation et catalogue des champs.
+1. **Données** : lecture automatique de `data/Data.xlsx` depuis le dépôt, conservation du brut en cache local, normalisation et catalogue des champs.
 2. **Analytique** : filtres, agrégations, regroupements temporels, métriques calculées.
 3. **Templates** : définition des visualisations et de leurs capacités.
 4. **Instances de widgets** : configuration concrète d'un template et de son mapping.
@@ -19,8 +19,8 @@ Le Widget Builder doit séparer strictement :
 ### Inclus dans la première version
 
 - Application Web autonome, utilisable sans compte ni backend.
-- Import XLSX/CSV FitNotes et aperçu de la qualité des données.
-- Conservation du fichier source et des lignes brutes.
+- Chargement automatique du classeur versionné `data/Data.xlsx` et aperçu de la qualité des données (aucun import manuel).
+- Conservation de l'empreinte et des lignes brutes normalisées ; le classeur GitHub reste la source de vérité.
 - Modèle canonique typé et catalogue de champs.
 - Builder à étapes avec aperçu réactif.
 - Filtres AND/OR, agrégations, périodes, comparaisons et formules contrôlées.
@@ -107,7 +107,7 @@ Query / Analytics Engine         Sport Engine Adapters
 
 | Couche | Rôle | Mutation |
 |---|---|---|
-| Source | Fichier original, nom, date d'import, empreinte | Immutable |
+| Source | Chemin GitHub, empreinte SHA-256, date de récupération, nom | Immutable |
 | Raw table | En-têtes et cellules telles que lues | Immutable |
 | Canonical records | Objets typés et unités standardisées | Reconstruisible |
 | Derived metrics | Résultats de calcul versionnés | Recalculable |
@@ -285,12 +285,12 @@ Voir `examples/widget-instance.json` pour un exemple illustratif.
 
 ### 9.1 Persistance
 
-- **IndexedDB** : fichier source Blob, tables importées volumineuses, datasets normalisés, snapshots de résultats éventuellement.
+- **IndexedDB** : dataset normalisé, lignes brutes extraites, empreinte de la source, dashboards, widgets et métadonnées. Le binaire XLSX reste hébergé dans GitHub.
 - **localStorage** : préférences UI non critiques uniquement (thème, dernier dashboard ouvert).
-- **JSON export/import** : dashboards, widgets, métriques personnalisées, paramètres et métadonnées de dataset ; le fichier source peut être inclus en option.
+- **JSON export/restauration** : dashboards, widgets, métriques personnalisées, paramètres et dataset normalisé ; le fichier source n'est jamais réimporté et reste celui du dépôt.
 - Ne pas stocker des exports Excel volumineux dans localStorage.
 
-Les écritures doivent être transactionnelles autant que possible. Chaque import crée un dataset versionné ; remplacer un dataset ne doit pas détruire l'ancien avant validation du nouvel import.
+Les écritures doivent être transactionnelles autant que possible. Chaque nouvelle empreinte SHA-256 crée une nouvelle version logique du dataset ; le cache précédent reste utilisable hors ligne jusqu'à validation de la nouvelle source.
 
 ### 9.2 Modèle de dashboard
 
@@ -312,7 +312,7 @@ Fonctions v1 : créer, renommer, dupliquer, supprimer, définir par défaut, ajo
 Assistant en cinq étapes :
 
 1. Template : choisir une visualisation et voir ses capacités.
-2. Source : sélectionner le dataset et le niveau de granularité.
+2. Source : vérifier le dataset GitHub chargé automatiquement et choisir le niveau de granularité.
 3. Mapping : sélectionner dimensions, métriques et agrégations.
 4. Filtres & temps : construire AND/OR, période, regroupement et comparaison.
 5. Apparence : titres, formats, couleurs, légende et aperçu.
@@ -350,7 +350,7 @@ Les modules métier actuels sont consommés via des adaptateurs. Les dépendance
 
 ### Tests
 
-- Fixtures XLSX/CSV réelles anonymisées et cas limites.
+- Fixtures synthétiques et tests de contrat sur le classeur `data/Data.xlsx` ; aucun export personnel n'est recopié dans les tests.
 - Parsing : cellules vides, dates, virgules décimales, colonnes absentes, colonnes supplémentaires, warm-up, unités.
 - Normalisation : null vs zéro, conversion d'unités, provenance, doublons.
 - Query Engine : filtres imbriqués, agrégations, semaines ISO, périodes incomplètes, données manquantes.
@@ -361,7 +361,7 @@ Les modules métier actuels sont consommés via des adaptateurs. Les dépendance
 
 ### Definition of Done v1
 
-1. Un export FitNotes peut être importé et diagnostiqué sans modifier le fichier.
+1. `data/Data.xlsx` est chargé automatiquement et diagnostiqué sans téléversement manuel.
 2. Les champs détectés sont visibles dans un catalogue typé avec unités et granularité.
 3. Un utilisateur peut créer un KPI, une courbe et un tableau sans coder.
 4. Il peut ajouter filtres AND/OR, agrégations et périodes, puis voir un aperçu fidèle.
