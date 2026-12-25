@@ -21,3 +21,12 @@ test("date templates accept only the date dimension", () => {
   assert.equal(registry.validate({ template: "line", dimension: "date", aggregation: "sum", metric: "weightKg" }, fields), true);
   assert.throws(() => registry.validate({ template: "area", dimension: "exercise", aggregation: "sum", metric: "weightKg" }, fields), /dimension temporelle/);
 });
+
+test("metrics must be numeric and dimensions must exist", () => {
+  assert.throws(() => registry.validate({ template: "bar", dimension: "exercise", aggregation: "sum", metric: "exercise" }, fields), /mesure doit être numérique/);
+  assert.throws(() => registry.validate({ template: "bar", dimension: "missing", aggregation: "sum", metric: "weightKg" }, fields), /Dimension inconnue/);
+});
+test("stacked series must be categorical", () => {
+  const withDate = [...fields, { id: "sportLoad", type: "number", granularity: "jour" }];
+  assert.throws(() => registry.validate({ template: "stacked-bar", dimension: "date", aggregation: "sum", metric: "weightKg", seriesDimension: "sportLoad" }, withDate), /champ catégoriel/);
+});
