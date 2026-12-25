@@ -236,7 +236,7 @@ function paint(){
  }).join("");
  if(editing)bindDrag();
 }
-$("edit").onclick=()=>{editing=!editing;$("edit").textContent=editing?"Terminer":"Organiser";paint()};
+
 function bindDrag(){
  const grid=$("grid");let gesture=null,timer=null;
  const zone=document.createElement("div");zone.className="drop-zone";zone.setAttribute("aria-hidden","true");grid.append(zone);
