@@ -229,6 +229,13 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
 .native-legend{display:flex;flex-wrap:wrap;gap:7px 12px;font-size:10px;color:var(--native-muted);margin-top:6px}
 .native-chart{display:block;width:100%;height:auto;min-height:100px;overflow:visible}
 .native-empty{color:var(--native-muted);font-size:12px;text-align:center;padding:18px 4px}
+</style>
+<style>
+.native-volume .volume-y-labels,.native-volume .volume-y-labels span{color:#FF9F1C}
+.native-volume .volume-bar-space{position:relative}
+.native-volume .volume-plan{position:absolute;bottom:0;width:94%;border-radius:3px 3px 1px 1px;background:#7a456b66;z-index:1}
+.native-volume .volume-bar{position:relative;z-index:2}
+.native-volume .volume-gridlines i{border-top-color:#42445b}
 </style></head><body><main><header><h1>Fitness Dashboard</h1><div class="tools"><button class="pill" id="refresh">↻</button></div></header><div id="status">Chargement…</div><div id="version" class="muted" style="font-size:11px;margin:-5px 0 14px">Version du site : vérification…</div><div class="grid" id="grid"></div></main><section id="detail" hidden><header><button class="pill" id="back">‹ Retour</button><h2 id="detailTitle"></h2></header><div id="detailBody"></div></section>
 <script>
 window.Color=class Color{constructor(hex){this.hex=hex} toString(){return this.hex}};
