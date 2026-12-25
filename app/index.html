@@ -183,6 +183,13 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
 .grid .card:has(.volume-plot) .card-content:not(:has(.value)){
  grid-template-rows:minmax(0,1fr) auto!important;
 }
+
+/* Cibles de dépôt dans les cases libres de la grille */
+.grid{position:relative;grid-auto-flow:row!important;}
+.grid.drag-active{user-select:none;}
+.grid .drop-zone{display:none;position:absolute;z-index:20;pointer-events:none;border:2px solid #fa398f;border-radius:16px;background:rgba(250,57,143,.17);box-shadow:0 0 0 3px rgba(250,57,143,.12),inset 0 0 24px rgba(250,57,143,.12);transition:left .06s linear,top .06s linear;width:0;height:0;}
+.grid .drop-zone.visible{display:block;}
+.grid .card.dragging{opacity:.22;transform:scale(.98);border-color:#fa398f;}
 </style></head><body><main><header><h1>Fitness Dashboard</h1><div class="tools"><button class="pill" id="edit">Organiser</button><button class="pill" id="refresh">↻</button></div></header><div id="status">Chargement…</div><div id="version" class="muted" style="font-size:11px;margin:-5px 0 14px">Version du site : vérification…</div><div class="grid" id="grid"></div></main><section id="detail" hidden><header><button class="pill" id="back">‹ Retour</button><h2 id="detailTitle"></h2></header><div id="detailBody"></div></section>
 <script>
 window.Color=class Color{constructor(hex){this.hex=hex} toString(){return this.hex}};
@@ -223,6 +230,39 @@ function paint(){
 $("edit").onclick=()=>{editing=!editing;$("edit").textContent=editing?"Terminer":"Organiser";paint()};
 function bindDrag(){
  const grid=$("grid");let drag=null;
+ const zone=document.createElement("div");zone.className="drop-zone";zone.setAttribute("aria-hidden","true");grid.append(zone);
+ const orderedWithoutDrag=()=>ordered().filter(c=>c.id!==drag?.id);
+ function locate(e){
+  const el=grid.querySelector('[data-id="'+CSS.escape(drag.id)+'"]');
+  const z=dimensions(cards.find(c=>c.id===drag.id));
+  const rect=grid.getBoundingClientRect();
+  const style=getComputedStyle(grid),gap=parseFloat(style.columnGap)||0,rowGap=parseFloat(style.rowGap)||0;
+  const cols=4,cellW=(grid.clientWidth-gap*(cols-1))/cols;
+  const rowH=parseFloat(style.gridAutoRows)||112;
+  const x=Math.max(0,Math.min(grid.clientWidth-1,e.clientX-rect.left+grid.scrollLeft));
+  const y=Math.max(0,e.clientY-rect.top+grid.scrollTop);
+  const col=Math.min(cols-1,Math.floor(x/(cellW+gap)));
+  const row=Math.max(0,Math.floor(y/(rowH+rowGap)));
+  const left=col*(cellW+gap),top=row*(rowH+rowGap);
+  zone.style.left=left+"px";zone.style.top=top+"px";
+  zone.style.width=(cellW*z.w+gap*(z.w-1))+"px";
+  zone.style.height=(rowH*z.h+rowGap*(z.h-1))+"px";
+  zone.classList.add("visible");
+  const px=left+Math.min(cellW*z.w,Math.max(0,x-left));
+  const py=top+Math.min(rowH*z.h,Math.max(0,y-top));
+  const candidates=orderedWithoutDrag();
+  let index=candidates.length;
+  for(let i=0;i<candidates.length;i++){
+   const cardEl=grid.querySelector('[data-id="'+CSS.escape(candidates[i].id)+'"]');
+   if(!cardEl)continue;
+   const r=cardEl.getBoundingClientRect();
+   const cy=r.top-rect.top+grid.scrollTop+r.height/2;
+   const cx=r.left-rect.left+grid.scrollLeft+r.width/2;
+   if(cy>py+rowH*.15 || (Math.abs(cy-py)<=rowH*.85 && cx>px)){index=i;break;}
+  }
+  drag.insertIndex=index;
+  return {index};
+ }
  grid.querySelectorAll(".size").forEach(b=>b.onclick=()=>{
   const id=b.closest(".card").dataset.id,c=cards.find(x=>x.id===id),z=dimensions(c),axis=b.dataset.axis,delta=Number(b.dataset.delta);
   z[axis]=Math.max(1,Math.min(axis==="w"?4:12,z[axis]+delta));
@@ -232,26 +272,27 @@ function bindDrag(){
   h.onpointerdown=e=>{
    if(e.button!==0&&e.pointerType==="mouse")return;
    e.preventDefault();const el=h.closest(".card");
-   drag={id:el.dataset.id,pointer:e.pointerId};
+   drag={id:el.dataset.id,pointer:e.pointerId,insertIndex:0};
    h.setPointerCapture(e.pointerId);el.classList.add("dragging");
+   grid.classList.add("drag-active");
   };
   h.onpointermove=e=>{
    if(!drag||drag.pointer!==e.pointerId)return;
-   const target=document.elementFromPoint(e.clientX,e.clientY)?.closest(".card");
-   grid.querySelectorAll(".drop").forEach(x=>x.classList.remove("drop"));
-   if(target&&target.dataset.id!==drag.id)target.classList.add("drop");
+   locate(e);
   };
   const finish=e=>{
    if(!drag||drag.pointer!==e.pointerId)return;
-   const target=document.elementFromPoint(e.clientX,e.clientY)?.closest(".card");
-   if(e.type==="pointerup"&&target&&target.dataset.id!==drag.id){
-    const ids=ordered().map(c=>c.id),from=ids.indexOf(drag.id),to=ids.indexOf(target.dataset.id);
-    if(from>=0&&to>=0){ids.splice(from,1);ids.splice(to,0,drag.id);layout.order=ids;saveLayout()}
+   if(e.type==="pointerup"){
+    locate(e);
+    const ids=orderedWithoutDrag().map(c=>c.id);
+    const at=Math.max(0,Math.min(ids.length,drag.insertIndex));
+    ids.splice(at,0,drag.id);layout.order=ids;saveLayout();
    }
    drag=null;paint();
   };
   h.onpointerup=finish;h.onpointercancel=finish;
  });
+ grid.ondragstart=e=>e.preventDefault();
 }
 async function loadCommitVersion(){
  const el=$("version");
