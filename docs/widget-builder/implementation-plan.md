@@ -1,182 +1,132 @@
-# Widget Builder — plan d'implémentation
+# Widget Builder — état d'implémentation
 
-> Branche de conception : `docs/widget-builder-spec`  
-> Spécification : [specification.md](./specification.md)  
-> Stratégie : livrer par tranches verticales, sans casser Scriptable.
+> Application : `app/widget-builder/`  
+> Source de données : `data/Data.xlsx` dans le dépôt GitHub  
+> Branche de réalisation : `feature/widget-builder`  
+> Spécification : [specification.md](./specification.md)
 
-## Règles de réalisation
+## Décision de source (non négociable)
 
-- Travailler sur une branche dédiée à chaque phase et ouvrir une PR vers `main`.
-- Ajouter des tests avant de modifier les moteurs métier existants.
-- Ne pas modifier le comportement des widgets Scriptable dans les premières phases.
-- Faire valider chaque contrat JSON par des fixtures et tests.
-- Ne pas commencer le dashboard drag-and-drop avant d'avoir un Query Engine stable.
-- Toute donnée inconnue ou unité ambiguë doit produire un avertissement, jamais une conversion implicite hasardeuse.
+Le classeur `data/Data.xlsx` est la source de vérité. Le navigateur le récupère automatiquement depuis le dépôt, compare son empreinte SHA-256 et met à jour le cache IndexedDB si le fichier change.
 
-## Phase 0 — Cadrage et caractérisation du code existant
+- Aucun sélecteur d'import XLSX/CSV.
+- Aucun upload de données FitNotes.
+- Le seul sélecteur de fichier de l'interface restaure un backup JSON de configuration.
+- Le parseur XLSX est celui de `shared/FitNotesData.js`, exposé aussi au navigateur ; il reste compatible avec les scripts Scriptable.
+- Si le réseau est indisponible, la dernière copie normalisée IndexedDB est utilisée.
 
-**Objectif :** établir une base de référence et éviter les régressions.
+## État des phases
 
-Tâches :
-- [ ] Inventorier tous les scripts, configurations et dépendances des widgets Scriptable.
-- [ ] Documenter précisément le contrat de sortie de `FitNotesData.js` (`headers`, `rows`, dates, unités, valeurs vides).
-- [ ] Documenter les contrats d'entrée/sortie de `SportHistory`, `SportLoad`, `SportQuotas`, `SportRecovery` et `SportRecommend`.
-- [ ] Constituer des fixtures FitNotes anonymisées couvrant renforcement, activités chronométrées, warm-up et données manquantes.
-- [ ] Ajouter des tests de caractérisation des résultats actuels.
-- [ ] Confirmer l'existence et le comportement de la page Web actuelle `app/volume.html`.
-- [ ] Décider du framework UI et de la bibliothèque de visualisation après un prototype, sans coupler le domaine à ce choix.
+### Phase 0 — Compatibilité et caractérisation
 
-**Livrable :** dossier de tests de référence et note d'inventaire technique.
+**Partiellement terminée.**
 
-**Critère de sortie :** les résultats métier existants sont reproductibles et protégés par des tests.
+- [x] Inventaire des moteurs partagés utilisés par les widgets Scriptable.
+- [x] Conservation du contrat historique `{ headers, rows }`.
+- [x] Adaptateur navigateur séparé pour les moteurs sportifs.
+- [x] Tests de l'Analytics Engine et des manifestes.
+- [ ] Suite complète de tests de caractérisation des résultats Scriptable sur fixtures dédiées.
+- [ ] Parcours manuel de non-régression sur Scriptable après changement du module partagé.
 
-## Phase 1 — Data Foundation
+### Phase 1 — Data Foundation
 
-**Objectif :** rendre les données FitNotes exploitables par plusieurs vues.
+**Terminée pour la source GitHub.**
 
-Tâches :
-- [ ] Créer un adaptateur Web autour du lecteur actuel, sans dupliquer son parsing.
-- [ ] Définir les types canoniques et les identifiants stables de champs.
-- [ ] Transformer `{ headers, rows }` en records typés avec provenance.
-- [ ] Distinguer `null`, zéro, valeur invalide et champ absent.
-- [ ] Définir les unités canoniques et conversions explicitement autorisées.
-- [ ] Construire le catalogue de champs RAW.
-- [ ] Ajouter les champs DERIVED simples : nombre de séries, nombre d'exercices, durée lorsque disponible.
-- [ ] Ajouter les diagnostics : lignes ignorées, dates invalides/futures, colonnes non reconnues, valeurs manquantes.
-- [ ] Créer un écran Import / Dataset avec aperçu et possibilité de remplacer un dataset.
-- [ ] Persister source et dataset dans IndexedDB.
+- [x] Récupération automatique de `data/Data.xlsx`.
+- [x] Réutilisation du parseur XLSX de `shared/FitNotesData.js`.
+- [x] Empreinte SHA-256 et invalidation du cache.
+- [x] Normalisation canonique par ligne FitNotes et provenance `sourceRow`.
+- [x] Valeurs absentes distinctes de zéro.
+- [x] Conversion explicite lbs → kg.
+- [x] Champs RAW et DERIVED : volume, série chronométrée, warm-up.
+- [x] Catalogue typé, unités et granularité.
+- [x] Diagnostics : lignes ignorées, plage de dates, exercices, échauffements et colonnes inconnues.
+- [x] Cache local IndexedDB et mode hors ligne.
+- [x] Aucun import manuel.
 
-**Livrables :** importeur, normaliseur, catalogue, stockage IndexedDB et écran de diagnostic.
+### Phase 2 — Analytics Engine
 
-**Critère de sortie :** un export réel peut être importé, inspecté et normalisé de manière déterministe.
+**Terminée pour les fonctions v1.**
 
-## Phase 2 — Analytics Engine
+- [x] Contrat de requête et de résultat commun.
+- [x] Filtres typés, opérateurs par type et groupes AND/OR imbriqués.
+- [x] Agrégations sum/avg/min/max/count/countDistinct.
+- [x] Dimensions catégorielles et séries.
+- [x] Buckets jour, semaine ISO, mois, trimestre et année.
+- [x] Périodes relatives, année courante et précédente.
+- [x] Comparaison à la période précédente et à l'année précédente.
+- [x] Formules numériques avec AST en liste blanche, fonctions agrégées et gestion de division par zéro.
+- [x] Vérification dimensionnelle simple des unités des formules.
+- [x] Exclusion des échauffements par défaut.
+- [x] Tests unitaires de filtres, dates, formules et agrégations.
 
-**Objectif :** obtenir un moteur unique utilisé par tous les widgets.
+### Phase 3 — Templates et Widget Builder
 
-Tâches :
-- [ ] Définir le contrat de requête et le contrat de résultat.
-- [ ] Implémenter les filtres typés.
-- [ ] Implémenter les groupes AND/OR imbriqués.
-- [ ] Implémenter les agrégations autorisées par type.
-- [ ] Implémenter les dimensions et groupements catégoriels.
-- [ ] Implémenter les buckets jour/semaine ISO/mois/trimestre/année.
-- [ ] Implémenter périodes fixes et relatives.
-- [ ] Implémenter comparaisons de périodes avec sémantique explicite.
-- [ ] Ajouter les métadonnées de résultat : unité, nombre de lignes, warnings.
-- [ ] Ajouter tests unitaires et fixtures de référence.
+**Terminée pour le catalogue initial.**
 
-**Livrables :** Query Engine sans dépendance UI.
+- [x] Manifeste versionné des templates.
+- [x] Validation des capacités et granularités.
+- [x] Templates KPI, courbe, aire, barres, barres empilées, donut, heatmap calendrier et tableau.
+- [x] Mapping dimension, mesure, agrégation et série.
+- [x] Filtres avancés via éditeur visuel de groupes imbriqués ; édition JSON facultative.
+- [x] Aperçu réactif connecté au moteur analytique.
+- [x] Gestion des états vides et erreurs de configuration.
+- [x] Comparaison et tableau complémentaire.
 
-**Critère de sortie :** des requêtes reproductibles peuvent être exécutées par tests sans navigateur ni rendu graphique.
+### Phase 4 — Dashboard et persistance
 
-## Phase 3 — Templates et Widget Builder
+**Terminée pour la composition locale v1.**
 
-**Objectif :** créer et prévisualiser un widget sans code.
+- [x] Création, renommage, duplication et suppression de dashboards.
+- [x] Ajout, édition, duplication et retrait de widgets.
+- [x] Réorganisation par glisser-déposer et commandes monter/descendre.
+- [x] Redimensionnement des cartes.
+- [x] Grille responsive.
+- [x] Persistance IndexedDB et mémorisation du dernier dashboard actif.
+- [x] Versionnement/migration du schéma local.
+- [x] Export et restauration JSON.
+- [x] Réinitialisation explicite des données locales, avec rechargement du classeur GitHub.
 
-Tâches :
-- [ ] Définir le manifeste des templates et un registre extensible.
-- [ ] Définir les capacités de mapping de chaque template.
-- [ ] Implémenter le validateur et la version de configuration.
-- [ ] Construire le parcours Template → Source → Mapping → Filters/Time → Design.
-- [ ] Implémenter l'aperçu connecté au Query Engine réel.
-- [ ] Implémenter les états loading, empty, error, partial-data et success.
-- [ ] Implémenter les templates KPI, line, area, bar, stacked-bar, donut, calendar-heatmap et table.
-- [ ] Afficher le nombre d'enregistrements et les avertissements qualité.
-- [ ] Permettre brouillon, sauvegarde, duplication et suppression d'une instance.
+### Phase 5 — Moteurs sportifs et formules
 
-**Livrables :** Widget Studio fonctionnel et catalogue initial de templates.
+**Terminée pour les adaptateurs existants.**
 
-**Critère de sortie :** créer une courbe et un KPI depuis l'export FitNotes ne nécessite aucune modification de code.
+- [x] Adaptateur navigateur vers SportHistory.
+- [x] Adaptateur vers SportLoad, SportQuotas, SportRecovery, SportRecommend et SportConfig.
+- [x] Métriques sportives exposées avec granularité journalière.
+- [x] Contrôle de granularité dans les templates.
+- [x] Parser AST sécurisé et fonctions agrégées.
+- [x] Validation d'unités pour les opérations arithmétiques.
 
-## Phase 4 — Dashboard Builder et persistance
+### Phase 6 — Durcissement
 
-**Objectif :** composer plusieurs widgets sur des dashboards sauvegardés localement.
+**En cours ; reste la validation réelle en navigateur et les mesures de performance.**
 
-Tâches :
-- [ ] Définir le schéma Dashboard et Layout versionné.
-- [ ] Créer/renommer/dupliquer/supprimer un dashboard.
-- [ ] Ajouter, retirer, dupliquer et réutiliser une instance de widget.
-- [ ] Implémenter grille responsive CSS, réorganisation et redimensionnement.
-- [ ] Sauvegarder les layouts dans IndexedDB.
-- [ ] Ajouter dashboard par défaut et restauration du dernier dashboard.
-- [ ] Implémenter export/import JSON avec validation et résolution des conflits d'ID.
-- [ ] Ajouter gestion des quotas de stockage et suppression explicite des données locales.
+- [x] CI GitHub Actions : syntaxe JavaScript et tests Node.
+- [x] Tests de contrat de source automatique et absence d'import XLSX/CSV.
+- [x] Tests des manifestes et du Query Engine.
+- [ ] Exécuter et valider la suite CI après les dernières corrections.
+- [ ] Tests end-to-end dans Chromium et Safari/iOS.
+- [ ] Mesurer parsing et agrégations sur le classeur complet.
+- [ ] Ajouter un Worker si les mesures démontrent un blocage de l'interface.
+- [ ] Audit clavier, lecteurs d'écran, contrastes et responsive.
+- [ ] Vérifier le fonctionnement final sur l'URL GitHub Pages publiée.
 
-**Livrables :** dashboard multi-widgets persistant et sauvegardable.
+## Limites explicites de la v1
 
-**Critère de sortie :** un dashboard personnalisé survit au rechargement et peut être transféré via export/import.
+- Une seule source de données : le fichier versionné `data/Data.xlsx`.
+- Pas de téléversement XLSX/CSV ni de sélection d'autres datasets.
+- Pas de synchronisation des dashboards entre appareils : stockage local au navigateur.
+- Les formules personnalisées sont numériques ; les conversions d'unités complexes restent volontairement limitées.
+- Les moteurs sportifs sont calculés selon leur grain journalier ; ils ne sont pas artificiellement attribués à chaque série.
+- Les tests actuels ne remplacent pas encore une validation end-to-end multi-navigateurs.
 
-## Phase 5 — Sport Engine adapters et personnalisation avancée
+## Critères de livraison
 
-**Objectif :** exposer les calculs sportifs existants et les métriques définies par l'utilisateur.
-
-Tâches :
-- [ ] Construire des adaptateurs pour les moteurs existants, sans les réécrire.
-- [ ] Exposer charge, quotas, récupération et autres métriques avec définitions, unités et granularités explicites.
-- [ ] Définir un AST de formules et un parser contrôlé.
-- [ ] Implémenter validation de types/unités et évaluation sécurisée.
-- [ ] Ajouter bibliothèque de métriques personnalisées.
-- [ ] Ajouter comparaisons avancées, objectifs et annotations si le contrat des templates le permet.
-- [ ] Ajouter tests de non-régression Scriptable.
-
-**Livrables :** catalogue de métriques sportives et éditeur de formules sécurisé.
-
-**Critère de sortie :** une métrique métier existante et une métrique personnalisée sont sélectionnables dans les templates compatibles.
-
-## Phase 6 — Durcissement et release
-
-Tâches :
-- [ ] Audit de performance sur un export volumineux.
-- [ ] Ajouter Web Worker si le parsing ou les agrégations bloquent l'interface.
-- [ ] Tester navigation clavier, labels, contrastes et responsive.
-- [ ] Tester import/export sur plusieurs versions de schéma.
-- [ ] Documenter sauvegarde, restauration et confidentialité locale.
-- [ ] Ajouter jeux de démonstration sans données personnelles.
-- [ ] Ajouter procédure de release et notes de version.
-
-**Critère de sortie :** aucune régression connue, sauvegarde restaurable et parcours complet documenté.
-
-## Ordre de priorité recommandé
-
-| Priorité | Lot | Pourquoi |
-|---|---|---|
-| P0 | Tests de caractérisation + schéma canonique | Sécurise l'existant |
-| P0 | Import + catalogue de champs | Rend les données sélectionnables |
-| P0 | Query Engine | Évite un moteur par widget |
-| P1 | Widget Studio + 3 templates de départ | Valide le concept rapidement |
-| P1 | IndexedDB + export/import | Rend le travail durable |
-| P1 | Dashboard multi-widgets | Apporte la composition attendue |
-| P2 | Tous les templates initiaux | Élargit les usages |
-| P2 | Sport Engine adapters | Réutilise les spécificités fitness |
-| P2 | Formules personnalisées | Personnalisation avancée sans code |
-| P3 | Workers, cache et fonctions expertes | Optimisation après mesures |
-
-## Première tranche verticale conseillée
-
-Ne pas construire toute l'architecture en une seule PR. Le premier incrément démontrable doit être :
-
-1. Importer un fichier FitNotes.
-2. Afficher les champs détectés et leur type.
-3. Créer un KPI « nombre de séries ».
-4. Créer une courbe « poids maximal par semaine » filtrée sur un exercice.
-5. Sauvegarder les deux widgets localement.
-6. Recharger la page et retrouver les widgets.
-
-Cette tranche valide la chaîne complète : import → normalisation → mapping → requête → template → persistance.
-
-## Risques et mesures
-
-| Risque | Mesure |
-|---|---|
-| Mauvaise interprétation des unités | Unités obligatoires et conversions explicites |
-| Confusion série / séance / journée | Granularité déclarée sur chaque champ et métrique |
-| Régression Scriptable | Tests de caractérisation, adaptateurs et aucune refonte prématurée |
-| Perte de données locales | Export JSON, import de secours et transactions IndexedDB |
-| Formules dangereuses | AST sécurisé, aucune exécution de code arbitraire |
-| Templates trop spécifiques | Manifeste de capacités et contrat de données commun |
-| Gros exports ralentissant l'UI | Mesurer d'abord, worker ensuite |
-
-## Prochaine action de développement
-
-Après validation de cette conception, commencer par la Phase 0 et la Phase 1 sur une branche d'implémentation distincte. Ne pas commencer par le drag-and-drop : le catalogue de champs et le Query Engine déterminent la solidité de tout le reste.
+- [x] La source GitHub est chargée sans intervention.
+- [x] Les huit templates initiaux sont disponibles.
+- [x] Le moteur de filtres, les périodes et les formules sont partagés.
+- [x] Les widgets et dashboards survivent au rechargement.
+- [x] Les moteurs sportifs existants restent séparés de l'interface.
+- [ ] La CI est verte sur le dernier commit.
+- [ ] Le parcours complet est vérifié sur un navigateur réel.
