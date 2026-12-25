@@ -32,6 +32,10 @@ test("browser loads repository Data.xlsx automatically and saves a widget", { sk
     await page.locator("#formula").fill("weightKg * reps");
     await page.locator("#add-filter-group").click();
     assert.equal(await page.locator("#filter-builder .filter-group").count(), 2);
+    const nestedGroup = page.locator("#filter-builder .filter-group").nth(1);
+    await nestedGroup.locator('[data-filter-action="add-condition"]').click();
+    await page.locator("#filter-builder .filter-condition [data-filter-value]").fill("Squat");
+    assert.match(await page.locator("#filter-tree").inputValue(), /Squat/);
     await page.locator("#cancel-builder").click();
     await page.locator("#add-widget").click();
     await page.locator("#widget-name").fill("Test E2E FitNotes");
