@@ -5,6 +5,7 @@ const path = require("node:path");
 const root = path.join(__dirname, "../../../");
 const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
 const app = fs.readFileSync(path.join(__dirname, "../app.js"), "utf8");
+const dashboard = fs.readFileSync(path.join(__dirname, "../../index.html"), "utf8");
 
 test("FitNotes workbook is the automatic source of truth", () => {
   assert.match(app, /fetch\("\.\.\/\.\.\/data\/Data\.xlsx"/);
@@ -25,4 +26,8 @@ test("the only file restore control is for a JSON configuration backup", () => {
 test("GitHub source changes invalidate the local cache by SHA-256", () => {
   assert.match(app, /crypto\.subtle\.digest\("SHA-256",buffer\)/);
   assert.match(app, /cached\.sourceVersion!==sourceVersion/);
+});
+
+test("existing web dashboard links to the Widget Builder", () => {
+  assert.match(dashboard, /href="widget-builder\//);
 });
