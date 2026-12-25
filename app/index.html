@@ -51,8 +51,32 @@ card("palier","Paliers de lest",phtml);card("max","Maximums",mhtml);
 let ch="";let monday=D.mondayOf(today);for(let e of configs[2].exercises){let names=e.names.map(x=>x.toLowerCase());let a=rows.filter(r=>names.includes(String(r[idx.Exercise]).toLowerCase()));let prev=a.filter(r=>r[idx.Date]<monday&&reps(r)>configs[2].minRepsExclusive);let best=Math.max(0,...prev.map(reps));let goal=Math.ceil(best*(1+configs[2].progression));let current=Math.max(0,...a.filter(r=>r[idx.Date]>=monday).map(reps));ch+=line(e.title,current+" / "+goal)+bar(goal?current/goal:0)}
 card("challenge","Challenges semaine",ch);
 let sat=D.addDays(monday,5);if(D.dayIndex(today)<5)sat=D.addDays(sat,-7);let sun=D.addDays(sat,1),wc=configs[3],wn=wc.names.map(x=>x.toLowerCase());let total=rows.filter(r=>r[idx.Date]>=sat&&r[idx.Date]<=sun&&wn.includes(String(r[idx.Exercise]).toLowerCase())).reduce((a,r)=>a+reps(r),0);card("weekend","Défi week-end",'<div class="value">'+total+' / '+wc.target+'</div>'+bar(total/wc.target));
-paint();$("status").textContent="Mis à jour : "+new Date().toLocaleString("fr-FR");
+await addProgress(table);paint();$("status").textContent="Mis à jour : "+new Date().toLocaleString("fr-FR");
 }catch(e){$("status").textContent="Erreur : "+e.message}}
+
+function chart(series,unit="reps"){
+ const pts=series.flatMap(x=>x.history||[]);if(!pts.length)return '<p class="muted">Aucune séance complète</p>';
+ const dates=[...new Set(pts.map(x=>x.date))].sort(), vals=pts.map(x=>x.reps),lo=Math.max(0,Math.floor(Math.min(...vals)-1)),hi=Math.max(lo+1,Math.ceil(Math.max(...vals)+1));
+ const X=d=>34+(dates.length===1?.5:(dates.indexOf(d)/(dates.length-1)))*260,Y=v=>112-(v-lo)/(hi-lo)*96;
+ let svg='<svg class="chart" viewBox="0 0 310 140" role="img" aria-label="Progression des séances">';
+ for(let i=0;i<4;i++){let v=lo+(hi-lo)*i/3,y=Y(v);svg+='<path d="M34 '+y+' H294" stroke="#42445b" stroke-dasharray="3 4"/><text x="27" y="'+(y+3)+'" text-anchor="end" fill="#a3a9c2" font-size="9">'+Math.round(v*10)/10+'</text>'}
+ for(let i=0;i<dates.length;i++){if(i%Math.max(1,Math.ceil(dates.length/5))===0||i===dates.length-1){let d=dates[i];svg+='<text x="'+X(d)+'" y="130" text-anchor="middle" fill="#a3a9c2" font-size="9">'+d.slice(8)+'/'+d.slice(5,7)+'</text>'}}
+ for(let x of series){let h=x.history||[],c=x.color||"#fa398f";if(!h.length)continue;svg+='<polyline fill="none" stroke="'+c+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="'+h.map(p=>X(p.date)+','+Y(p.reps)).join(' ')+'"/>';for(let p of h)svg+='<circle cx="'+X(p.date)+'" cy="'+Y(p.reps)+'" r="3" fill="'+c+'"/>'}
+ svg+='</svg>';return '<div class="legend">'+series.map(x=>'<span style="color:'+(x.color||"#fa398f")+'"><i style="background:'+(x.color||"#fa398f")+'"></i>'+esc(x.short)+' '+(x.last?esc((x.palier||0)+" kg · "+Math.round(x.last.reps*10)/10+" "+unit):"—")+'</span>').join('')+'</div>'+svg;
+}
+async function addProgress(table){
+ try{
+ const engine=await mod("shared/SportProgress.js");
+ for(const [path,id,title] of [["progression/haut.js","haut","Progression haut du corps"],["progression/biceps.js","biceps","Progression biceps"]]){
+ const src=await (await get(path)).text(),a=src.indexOf("const SETTINGS = "),b=src.indexOf("// ---------- CHARGEMENT",a);
+ if(a<0||b<0)continue;
+ const settings=new Function(src.slice(a,b)+";return SETTINGS")();
+ const series=engine.getSeries(table,settings).map((x,i)=>({...x,color:settings.exercises[i].color}));
+ const html=chart(series);card(id,title,html,true);detailData[id]=html;
+ }
+ }catch(e){console.warn("Progression",e)}
+}
+
 $("refresh").onclick=update;update();
 if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
 </script></body></html>
