@@ -32,3 +32,7 @@ valeur invalide s'affiche directement dans le widget concerné.
 - `SportQuotas.js`, `SportRecovery.js`, `SportRecommend.js` : quotas fractionnaires, récupération par séance, classement.
 - `SportLoad.js` : charge hebdomadaire, charge aiguë (7 j) et chronique (28 j ramenée à 7 j).
 - `SportConfig.js` : assemble et valide les JSON.
+
+## Application Web — Widget Builder
+
+Une première version du Widget Builder local est disponible dans [`app/widget-builder/`](./app/widget-builder/). Elle permet d'importer un export FitNotes, consulter le catalogue de champs, construire des KPI/graphiques/tableaux, appliquer des filtres et formules sûres, puis sauvegarder les widgets dans IndexedDB. Voir le [guide de démarrage](./app/widget-builder/README.md).
