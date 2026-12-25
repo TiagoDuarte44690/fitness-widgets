@@ -226,8 +226,8 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
 .native-group-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 14px}
 .native-group{display:flex;align-items:center;gap:5px;min-width:0;font-size:11px}
 .native-group .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.native-group b{white-space:nowrap;font-size:10px}.native-group em{font-style:normal;color:var(--native-muted);font-size:10px}
-.native-legend{display:flex;flex-wrap:wrap;gap:7px 12px;font-size:10px;color:var(--native-muted);margin-top:6px}
-.native-chart{display:block;width:100%;height:auto;min-height:100px;overflow:visible}
+.native-legend{display:flex;flex-wrap:wrap;gap:7px 12px;font-size:11px;color:var(--native-muted);margin-top:6px;line-height:1.45}
+.native-chart{display:block;width:100%;height:auto;min-height:124px;overflow:visible}
 .native-empty{color:var(--native-muted);font-size:12px;text-align:center;padding:18px 4px}
 </style>
 <style>
@@ -240,7 +240,7 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
 .native-volume .volume-strength{background:#A355FF}
 .native-volume .volume-sport{background:#FF007F}
 .native-volume .volume-plan{background:#FF007F59}
-.grid .card[data-id="haut"] .native-chart,.grid .card[data-id="biceps"] .native-chart{min-height:94px}
+.grid .card[data-id="haut"] .native-chart,.grid .card[data-id="biceps"] .native-chart{min-height:124px}
 .grid .card[data-id="fingers"] .native-chart{min-height:82px}
 </style></head><body><main><header><h1>Fitness Dashboard</h1><div class="tools"><button class="pill" id="refresh">↻</button></div></header><div id="status">Chargement…</div><div id="version" class="muted" style="font-size:11px;margin:-5px 0 14px">Version du site : vérification…</div><div class="grid" id="grid"></div></main><section id="detail" hidden><header><button class="pill" id="back">‹ Retour</button><h2 id="detailTitle"></h2></header><div id="detailBody"></div></section>
 <script>
@@ -463,10 +463,10 @@ function nativeRepartition(groups,totalSets,weekNum){
 function chart(series,unit="reps"){
  const pts=series.flatMap(x=>x.history||[]);if(!pts.length)return '<p class="native-empty">Aucune séance complète</p>';
  const vals=pts.map(x=>x.reps),span=Math.max(...vals)-Math.min(...vals),step=[1,2,5,10,20,50].find(n=>span/n<=3)||50,lo=Math.max(0,Math.floor(Math.min(...vals)/step)*step);let hi=Math.ceil(Math.max(...vals)/step)*step;if(hi<=lo)hi=lo+step;
- const stamp=p=>p.t||new Date(p.date+"T12:00:00").getTime(),t0=Math.min(...pts.map(stamp)),t1=Math.max(...pts.map(stamp)),X=p=>20+(t1===t0?.5:(stamp(p)-t0)/(t1-t0))*284,Y=v=>5+77-(v-lo)/(hi-lo)*77;
- let svg='<svg class="native-chart" preserveAspectRatio="none" viewBox="0 0 310 94" role="img" aria-label="Progression des séances">';
- for(let v=lo;v<=hi;v+=step){const y=Y(v);svg+='<path d="M20 '+y+' H304" stroke="'+(v===lo?"#988FB2":"#2D2345")+'" stroke-width=".7"/><text x="15" y="'+(y+3)+'" text-anchor="end" fill="#988FB2" font-size="6">'+v+'</text>'}
- let previous="";for(let i=0;i<6;i++){const t=t0+(t1-t0)*i/5,d=new Date(t),label=String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");if(label===previous)continue;previous=label;const x=Math.min(295,Math.max(15,20+(t1===t0?.5:(t-t0)/(t1-t0))*284));svg+='<text x="'+x+'" y="92" text-anchor="middle" fill="#988FB2" font-size="6">'+label+'</text>'}
+ const stamp=p=>p.t||new Date(p.date+"T12:00:00").getTime(),t0=Math.min(...pts.map(stamp)),t1=Math.max(...pts.map(stamp)),X=p=>24+(t1===t0?.5:(stamp(p)-t0)/(t1-t0))*276,Y=v=>8+72-(v-lo)/(hi-lo)*72;
+ let svg='<svg class="native-chart" preserveAspectRatio="none" viewBox="0 0 310 112" role="img" aria-label="Progression des séances dans le temps">';
+ for(let v=lo;v<=hi;v+=step){const y=Y(v);svg+='<path d="M24 '+y+' H302" stroke="'+(v===lo?"#988FB2":"#2D2345")+'" stroke-width=".9"/><text x="19" y="'+(y+3)+'" text-anchor="end" fill="#988FB2" font-size="8">'+v+'</text>'}
+ let previous="";for(let i=0;i<5;i++){const t=t0+(t1-t0)*i/4,d=new Date(t),label=String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");if(label===previous)continue;previous=label;const x=Math.min(300,Math.max(24,24+(t1===t0?.5:(t-t0)/(t1-t0))*276));svg+='<text x="'+x+'" y="104" text-anchor="middle" fill="#988FB2" font-size="8">'+label+'</text>'}
  for(const x of [...series].sort((a,b)=>(b.line||2)-(a.line||2))){const h=x.history||[],c=x.color||"#fa398f";if(!h.length)continue;svg+='<polyline fill="none" stroke="'+c+'" stroke-width="'+(x.line||2)+'" stroke-linejoin="round" stroke-linecap="round" points="'+h.map(p=>X(p)+","+Y(p.reps)).join(" ")+'"/>';for(let i=0;i<h.length;i++){const p=h[i],last=i===h.length-1;if(last)svg+='<circle cx="'+X(p)+'" cy="'+Y(p.reps)+'" r="4" fill="#0B0813"/>';svg+='<circle cx="'+X(p)+'" cy="'+Y(p.reps)+'" r="'+(last?3:2)+'" fill="'+c+'"/>'}}
  svg+='</svg>';return '<div class="native-legend">'+series.map(x=>'<span style="color:'+(x.color||"#fa398f")+'"><i style="background:'+(x.color||"#fa398f")+'"></i>'+esc(x.short)+' '+(x.last?esc((x.palier||0)+" kg · "+Math.round(x.last.reps*10)/10+" "+unit):"—")+'</span>').join("")+'</div>'+svg;
 }
