@@ -6,7 +6,7 @@ Application Web locale-first pour analyser automatiquement le classeur FitNotes 
 
 Servir la racine du dépôt avec un serveur HTTP statique puis ouvrir `/app/widget-builder/`. Sur GitHub Pages, ouvrir la page du projet `/app/widget-builder/`.
 
-**Aucun import manuel de données n'est demandé.** Au démarrage, l'application récupère `../../data/Data.xlsx`, vérifie son empreinte SHA-256 et met à jour le dataset IndexedDB seulement si le classeur du dépôt a changé. En cas d'indisponibilité réseau, elle utilise la dernière copie locale. Le bouton « Actualiser les données » force une nouvelle lecture.
+**Aucun import manuel de données n'est demandé.** Au démarrage, l'application récupère `../../data/Data.xlsx`, réutilise le parseur partagé `shared/FitNotesData.js`, vérifie l'empreinte SHA-256 et met à jour le dataset IndexedDB seulement si le classeur du dépôt a changé. En cas d'indisponibilité réseau, elle utilise la dernière copie locale. Le bouton « Actualiser les données » force une nouvelle lecture.
 
 ## Données et confidentialité
 
@@ -14,7 +14,7 @@ Servir la racine du dépôt avec un serveur HTTP statique puis ouvrir `/app/widg
 - Les données sont téléchargées dans le navigateur depuis le même site, puis normalisées localement.
 - IndexedDB conserve une copie normalisée et les dashboards/widgets.
 - Aucune API analytique distante ni aucun compte n'est requis.
-- L'import JSON sert uniquement à restaurer une sauvegarde de dashboards/widgets/dataset ; il ne remplace pas le classeur GitHub.
+- Le seul sélecteur de fichier sert à restaurer une sauvegarde JSON de dashboards/widgets ; il ne sert jamais à charger les données FitNotes et ne remplace pas le classeur GitHub.
 - Les scripts Scriptable d'origine restent séparés et inchangés.
 
 ## Fonctionnalités
