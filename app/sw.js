@@ -1,4 +1,4 @@
-const CACHE="fitness-pwa-v7";
+const CACHE="fitness-pwa-v8";
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(["./","./index.html","./volume.html","./manifest.webmanifest","./icon-180.png","./icon-192.png","./icon-512.png"])).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("fitness-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;const u=new URL(e.request.url);if(u.origin!==self.location.origin&&u.hostname!=="raw.githubusercontent.com")return;u.searchParams.delete("t");const key=u.href;e.respondWith((async()=>{const c=await caches.open(CACHE);try{const r=await fetch(e.request);if(r.ok)await c.put(key,r.clone());return r}catch(err){return await c.match(key)||new Response("Hors ligne : données non encore chargées",{status:503})}})())});
