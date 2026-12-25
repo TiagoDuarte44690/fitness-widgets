@@ -17,4 +17,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node --check app/widget-builder/app.js && node --check app/widget-builder/analytics.js && node --check app/widget-builder/templates.js && node --check app/widget-builder/sport-adapters.js\n      - run: node --test app/widget-builder/tests/*.test.cjs
+      - run: node --check app/widget-builder/app.js && node --check app/widget-builder/analytics.js && node --check app/widget-builder/templates.js && node --check app/widget-builder/sport-adapters.js
+      - run: node --test app/widget-builder/tests/*.test.cjs
