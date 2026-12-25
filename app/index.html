@@ -226,7 +226,7 @@ function ordered(){let ids=layout.order||[];return [...cards].sort((a,b)=>(ids.i
 function dimensions(c){
  const old=layout.sizes[c.id];
  if(typeof old==="boolean")return {w:old?4:2,h:2};
- return {w:Math.max(1,Math.min(4,Number(old?.w)||(c.wide?4:2))),h:Math.max(1,Math.min(12,Number(old?.h)|| (c.wide?3:2)))};
+ return {w:Math.max(1,Math.min(4,Number(old?.w)||(c.wide?4:2))),h:Math.max(1,Math.min(30,Number(old?.h)|| (c.wide?3:2)))};
 }
 function paint(){
  const list=ordered();$("grid").classList.toggle("editing",editing);
@@ -283,7 +283,7 @@ function bindDrag(){
    timer=setTimeout(()=>{
     if(!gesture)return;gesture.activated=true;grid.classList.add("drag-active");el.classList.add(gesture.mode==="move"?"dragging":"resizing");
     try{el.setPointerCapture(e.pointerId)}catch{}
-   },380);
+   },750);
   });
   el.addEventListener("pointermove",e=>{
    if(!gesture||gesture.pointer!==e.pointerId||!gesture.activated)return;
@@ -294,7 +294,7 @@ function bindDrag(){
    const wDelta=Math.round(dx/Math.max(1,cellW+gap))*(gesture.edges.left?-1:1);
    const hDelta=Math.round(dy/Math.max(1,rowH+rowGap))*(gesture.edges.top?-1:1);
    const w=gesture.edges.left||gesture.edges.right?Math.max(1,Math.min(4,gesture.initial.w+wDelta)):gesture.initial.w;
-   const h=gesture.edges.top||gesture.edges.bottom?Math.max(1,Math.min(12,gesture.initial.h+hDelta)):gesture.initial.h;
+   const h=gesture.edges.top||gesture.edges.bottom?Math.max(1,Math.min(30,gesture.initial.h+hDelta)):gesture.initial.h;
    gesture.size={w,h};el.style.gridColumn="span "+w;el.style.gridRow="span "+h;
    el.classList.toggle("resize-wide",w===4);
   });
