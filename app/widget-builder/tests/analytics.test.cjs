@@ -1,0 +1,60 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const source = fs.readFileSync(require("node:path").join(__dirname, "../analytics.js"), "utf8");
+const sandbox = { window: {} };
+vm.runInNewContext(source, sandbox);
+const analytics = sandbox.window.FitnessAnalytics;
+
+test("formula parser evaluates arithmetic with precedence", () => {
+  const ast = analytics.parseFormula("weightKg * reps + 2", ["weightKg", "reps"]);
+  assert.equal(analytics.evaluate(ast, { weightKg: 20, reps: 5 }), 102);
+});
+test("formula parser rejects unknown fields and arbitrary JavaScript", () => {
+  assert.throws(() => analytics.parseFormula("window.location", ["weightKg"]));
+  assert.throws(() => analytics.parseFormula("weightKg.constructor()", ["weightKg"]));
+});
+test("division by zero and missing fields return null", () => {
+  const ast = analytics.parseFormula("weightKg / reps", ["weightKg", "reps"]);
+  assert.equal(analytics.evaluate(ast, { weightKg: 10, reps: 0 }), null);
+  assert.equal(analytics.evaluate(ast, { weightKg: 10, reps: null }), null);
+});
+test("nested AND and OR filters are evaluated explicitly", () => {
+  const filter = { type: "group", logic: "AND", children: [
+    { type: "group", logic: "OR", children: [
+      { field: "exercise", op: "eq", value: "Squat" },
+      { field: "exercise", op: "eq", value: "Bench" }
+    ]},
+    { field: "reps", op: "gte", value: 5 }
+  ]};
+  assert.equal(analytics.matches(filter, { exercise: "Bench", reps: 8 }), true);
+  assert.equal(analytics.matches(filter, { exercise: "Deadlift", reps: 8 }), false);
+  assert.equal(analytics.matches(filter, { exercise: "Squat", reps: 2 }), false);
+});
+test("week buckets begin on ISO Monday", () => {
+  assert.equal(analytics.bucket("2026-01-07", "week"), "2026-01-05");
+});
+test("query applies OR filters, period-independent grouping and ignores warmups", () => {
+  const result = analytics.runQuery({
+    template: "line", dimension: "date", metric: "weightKg", aggregation: "max",
+    bucket: "week", period: "all", exercise: "", category: "", min: "",
+    filterLogic: "OR"
+  }, [
+    { date: "2026-01-05", exercise: "Squat", weightKg: 80, warmup: false },
+    { date: "2026-01-06", exercise: "Bench", weightKg: 50, warmup: false },
+    { date: "2026-01-07", exercise: "Deadlift", weightKg: 120, warmup: false },
+    { date: "2026-01-08", exercise: "Squat", weightKg: 40, warmup: true }
+  ]);
+  assert.equal(result.filtered, 3);
+  assert.equal(result.rows.length, 1);
+  assert.equal(result.rows[0].value, 120);
+});
+test("query supports safe per-record formulas", () => {
+  const result = analytics.runQuery({
+    template: "kpi", dimension: "date", metric: "weightKg", aggregation: "sum",
+    bucket: "week", period: "all", formula: "weightKg * reps",
+    exercise: "", category: "", min: ""
+  }, [{ date: "2026-01-05", weightKg: 20, reps: 5, warmup: false }]);
+  assert.equal(result.value, 100);
+});
