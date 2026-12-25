@@ -49,6 +49,11 @@ test("browser loads repository Data.xlsx automatically and saves a widget", { sk
     await page.waitForFunction(() => /^[1-9]\d* enregistrements$/.test(document.querySelector("#row-count")?.textContent || ""), null, { timeout: 45000 });
     await page.waitForSelector(".widget-card");
     assert.match(await page.locator("#dashboard-grid").textContent(), /Test E2E FitNotes/);
+    page.on("dialog", dialog => dialog.accept());
+    await page.locator('[data-view="data"]').click();
+    await page.locator("#clear-local").click();
+    await page.waitForFunction(() => /^[1-9]\d* enregistrements$/.test(document.querySelector("#row-count")?.textContent || ""), null, { timeout: 45000 });
+    assert.doesNotMatch(await page.locator("#dashboard-grid").textContent(), /Test E2E FitNotes/);
     assert.deepEqual(pageErrors, []);
   } finally {
     await browser.close();
