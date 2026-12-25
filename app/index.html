@@ -161,7 +161,7 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
  width:100%;height:100%;min-height:0;
 }
 .grid .card:has(.volume-plot) .volume-bar{
- width:min(72%,34px);height:var(--bar-height,100%);
+ width:94%;max-width:none;height:var(--bar-height,100%);
  min-height:0;max-height:100%;
  display:flex;flex-direction:column;justify-content:flex-end;
  align-self:flex-end;overflow:hidden;
@@ -176,7 +176,7 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
  .grid .card:has(.volume-plot) .card-content{gap:5px}
  .grid .card:has(.volume-plot) .volume-plot{grid-template-columns:27px minmax(0,1fr);gap:4px}
  .grid .card:has(.volume-plot) .volume-bars{gap:2px}
- .grid .card:has(.volume-plot) .volume-bar{width:76%}
+ .grid .card:has(.volume-plot) .volume-bar{width:94%}
  .grid .card:has(.volume-plot) .volume-x-label{font-size:7px}
 }
 
