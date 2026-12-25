@@ -194,13 +194,13 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
 /* Édition directe au toucher : appui long pour déplacer, bords pour redimensionner */
 .grid.editing .card{position:relative;border:1px solid #56516f;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .grid.editing .card:before{content:"";position:absolute;inset:0;z-index:3;border:2px solid transparent;border-radius:inherit;pointer-events:none}
-.grid.editing .card:after{content:"";position:absolute;z-index:4;right:9px;bottom:8px;width:13px;height:13px;border-right:2px solid #fa398f;border-bottom:2px solid #fa398f;opacity:.65;pointer-events:none}
+
 .grid.editing .card h2,.grid.editing .card-content{pointer-events:none}
 .grid.editing.drag-active .card{touch-action:none}
 .grid.editing .card.dragging{opacity:.3;border-color:#fa398f;box-shadow:0 0 0 2px #fa398f55}
 .grid.editing .card.resizing{border-color:#fa398f;box-shadow:inset 0 0 0 2px #fa398f55}
 .grid.editing .card.resizing:before{border-color:#fa398f}
-</style></head><body><main><header><h1>Fitness Dashboard</h1><div class="tools"><button class="pill" id="edit">Organiser</button><button class="pill" id="refresh">↻</button></div></header><div id="status">Chargement…</div><div id="version" class="muted" style="font-size:11px;margin:-5px 0 14px">Version du site : vérification…</div><div class="grid" id="grid"></div></main><section id="detail" hidden><header><button class="pill" id="back">‹ Retour</button><h2 id="detailTitle"></h2></header><div id="detailBody"></div></section>
+</style></head><body><main><header><h1>Fitness Dashboard</h1><div class="tools"><button class="pill" id="refresh">↻</button></div></header><div id="status">Chargement…</div><div id="version" class="muted" style="font-size:11px;margin:-5px 0 14px">Version du site : vérification…</div><div class="grid" id="grid"></div></main><section id="detail" hidden><header><button class="pill" id="back">‹ Retour</button><h2 id="detailTitle"></h2></header><div id="detailBody"></div></section>
 <script>
 window.Color=class Color{constructor(hex){this.hex=hex} toString(){return this.hex}};
 const base="https://raw.githubusercontent.com/TiagoDuarte44690/fitness-widgets/main/";
@@ -217,7 +217,7 @@ function bar(n){return '<div class="track"><div class="fill" style="width:'+Math
 function show(id){let c=cards.find(x=>x.id===id);if(!c)return;$("detailTitle").textContent=c.title;$("detailBody").innerHTML="";if(false){let f=document.createElement("iframe");f.src="volume.html";$("detailBody").append(f)}else{$("detailBody").innerHTML='<div class="card">'+(detailData[id]||c.html)+'</div>'}$("detail").hidden=false;document.body.style.overflow="hidden"}
 $("back").onclick=()=>{$("detail").hidden=true;$("detailBody").innerHTML="";document.body.style.overflow=""};
 
-let editing=false, layout={order:[],sizes:{}};
+let editing=true, layout={order:[],sizes:{}};
 try{layout=JSON.parse(localStorage.getItem("fitness-layout")||"null")||layout}catch{}
 layout.order=Array.isArray(layout.order)?layout.order:[];
 layout.sizes=layout.sizes&&typeof layout.sizes==="object"?layout.sizes:{};
