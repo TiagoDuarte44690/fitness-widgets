@@ -10,8 +10,9 @@ test("browser loads repository Data.xlsx automatically and saves a widget", { sk
   const root = path.resolve(__dirname, "../../..");
   const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".json": "application/json" };
   const server = http.createServer((req, res) => {
-    const file = path.resolve(root, "." + decodeURIComponent(new URL(req.url, "http://localhost").pathname));
+    let file = path.resolve(root, "." + decodeURIComponent(new URL(req.url, "http://localhost").pathname));
     if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
+    try { if (fs.statSync(file).isDirectory()) file = path.join(file, "index.html"); } catch { res.writeHead(404).end(); return; }
     res.setHeader("Content-Type", mime[path.extname(file)] || "application/octet-stream");
     fs.createReadStream(file).on("error", () => { if (!res.headersSent) res.writeHead(404).end(); }).pipe(res);
   });
