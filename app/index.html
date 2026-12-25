@@ -27,7 +27,7 @@ button.card{cursor:pointer;position:relative;display:block;width:100%;font-size:
 .grid .card.drop{outline:2px solid #fa398f;outline-offset:2px;}
 .grid .card .chart,.grid .card svg{max-width:100%;}
 @media(max-width:600px){body{padding-left:9px;padding-right:9px}.grid{gap:7px;grid-auto-rows:92px}.grid .card{padding:9px;border-radius:15px}.grid .card h2{font-size:13px;margin-bottom:7px}.editbar{gap:4px;margin-bottom:7px}.editbar button{font-size:10px;padding:5px 6px}.size-controls{gap:2px}.size-controls button{min-width:23px;padding:5px 4px}.grid .card .value{font-size:21px}}
-</style></head><body><main><header><h1>Fitness Dashboard</h1><div class="tools"><button class="pill" id="edit">Organiser</button><button class="pill" id="refresh">↻</button></div></header><div id="status">Chargement…</div><div class="grid" id="grid"></div></main><section id="detail" hidden><header><button class="pill" id="back">‹ Retour</button><h2 id="detailTitle"></h2></header><div id="detailBody"></div></section>
+</style></head><body><main><header><h1>Fitness Dashboard</h1><div class="tools"><button class="pill" id="edit">Organiser</button><button class="pill" id="refresh">↻</button></div></header><div id="status">Chargement…</div><div id="version" class="muted" style="font-size:11px;margin:-5px 0 14px">Version du site : vérification…</div><div class="grid" id="grid"></div></main><section id="detail" hidden><header><button class="pill" id="back">‹ Retour</button><h2 id="detailTitle"></h2></header><div id="detailBody"></div></section>
 <script>
 window.Color=class Color{constructor(hex){this.hex=hex} toString(){return this.hex}};
 const base="https://raw.githubusercontent.com/TiagoDuarte44690/fitness-widgets/main/";
@@ -97,7 +97,17 @@ function bindDrag(){
   h.onpointerup=finish;h.onpointercancel=finish;
  });
 }
-async function update(){ $("status").textContent="Synchronisation…";try{
+async function loadCommitVersion(){
+ const el=$("version");
+ try{
+  const r=await fetch("https://api.github.com/repos/TiagoDuarte44690/fitness-widgets/commits/main",{cache:"no-store",headers:{Accept:"application/vnd.github+json"}});
+  if(!r.ok)throw Error("GitHub "+r.status);
+  const c=await r.json(),sha=c.sha||"",date=c.commit?.committer?.date||c.commit?.author?.date;
+  const label=sha.slice(0,7),when=date?new Date(date).toLocaleString("fr-FR"):"";
+  el.innerHTML='Version du site · <a href="https://github.com/TiagoDuarte44690/fitness-widgets/commit/'+esc(sha)+'" target="_blank" rel="noopener" style="color:#c4a8ff;text-decoration:none">commit '+esc(label)+'</a>'+(when?' · '+esc(when):'');
+ }catch(e){el.textContent="Version du site · commit indisponible (hors ligne ?)";}
+}
+async function update(){ loadCommitVersion(); $("status").textContent="Synchronisation…";try{
 let [build,D,H,Q,R,K,L,detection,objectif,volume,rep]=await Promise.all([mod("shared/SportConfig.js"),mod("shared/SportDates.js"),mod("shared/SportHistory.js"),mod("shared/SportQuotas.js"),mod("shared/SportRecovery.js"),mod("shared/SportRecommend.js"),mod("shared/SportLoad.js"),json("shared/config/detection.json"),json("objectif/config/objectif.json"),json("volume/config/volume.json"),json("repartition/config/repartition.json")]);
 let src=await (await get("shared/FitNotesData.js")).text();let reader=new Function(src.slice(src.indexOf("function parseCSV"),src.indexOf("function cachePath"))+";return {parseWorkbook,normalizeTable}")();
 let bytes=new Uint8Array(await (await get("data/Data.xlsx")).arrayBuffer());let binary="";for(let b of bytes)binary+=String.fromCharCode(b);
