@@ -35,4 +35,4 @@ valeur invalide s'affiche directement dans le widget concerné.
 
 ## Application Web — Widget Builder
 
-Une première version du Widget Builder local est disponible dans [`app/widget-builder/`](./app/widget-builder/). Elle permet d'importer un export FitNotes, consulter le catalogue de champs, construire des KPI/graphiques/tableaux, appliquer des filtres et formules sûres, puis sauvegarder les widgets dans IndexedDB. Voir le [guide de démarrage](./app/widget-builder/README.md).
+Le Widget Builder Web est disponible dans [`app/widget-builder/`](./app/widget-builder/). Il charge automatiquement `data/Data.xlsx` depuis le dépôt (aucun import manuel), propose huit templates, des filtres imbriqués, des formules sûres, des comparaisons, des dashboards redimensionnables et les moteurs sportifs Scriptable. Voir le [guide de démarrage](./app/widget-builder/README.md).
