@@ -47,7 +47,7 @@ function parseCSV(content) {
 }
 
 // Cette fonction s'execute dans le WebView uniquement lors d'un nouvel XLSX.
-async function parseWorkbook(base64) {
+async function parseWorkbook(base64, sheetName = "Entraînements") {
   const bytes = Uint8Array.from(atob(base64), ch => ch.charCodeAt(0));
   const view = new DataView(bytes.buffer);
   let end = bytes.length - 22;
@@ -125,10 +125,11 @@ async function parseWorkbook(base64) {
 
   const workbook = await xml("xl/workbook.xml");
   const relationships = await xml("xl/_rels/workbook.xml.rels");
+  const wantedSheet = String(sheetName || "Entraînements").toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const sheet = elements(workbook, "sheet").find(item =>
-    ["entraînements", "entrainements", "workouts"].includes(item.getAttribute("name").toLowerCase())
+    item.getAttribute("name").toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "") === wantedSheet
   );
-  if (!sheet) throw new Error("Feuille Entrainements introuvable dans le classeur FitNotes.");
+  if (!sheet) throw new Error("Feuille " + sheetName + " introuvable dans le classeur FitNotes.");
   const id = sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
   const relations = elements(relationships, "Relationship");
   const relation = relations.find(item => item.getAttribute("Id") === id);
