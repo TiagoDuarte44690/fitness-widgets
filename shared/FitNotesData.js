@@ -125,9 +125,9 @@ async function parseWorkbook(base64, sheetName = "Entraînements") {
 
   const workbook = await xml("xl/workbook.xml");
   const relationships = await xml("xl/_rels/workbook.xml.rels");
-  const wantedSheet = String(sheetName || "Entraînements").toLocaleLowerCase("fr").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+  const wantedSheet = String(sheetName || "Entraînements").toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const sheet = elements(workbook, "sheet").find(item =>
-    item.getAttribute("name").toLocaleLowerCase("fr").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "") === wantedSheet
+    item.getAttribute("name").toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "") === wantedSheet
   );
   if (!sheet) throw new Error("Feuille " + sheetName + " introuvable dans le classeur FitNotes.");
   const id = sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
