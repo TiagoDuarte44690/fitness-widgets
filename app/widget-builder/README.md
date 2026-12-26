@@ -20,8 +20,10 @@ Servir la racine du dépôt avec un serveur HTTP statique puis ouvrir `/app/widg
 ## Fonctionnalités
 
 - Catalogue de champs typés, valeurs manquantes distinctes de zéro, provenance de ligne, conversions lbs → kg.
-- Templates manifestés/versionnés : KPI, line, area, bar, stacked bar, donut, calendar heatmap et table.
-- Moteur commun : agrégations compatibles avec chaque métrique (pas de somme du poids externe), périodes, buckets jour/semaine ISO/mois/trimestre/année, filtres typés AND/OR imbriqués.
+- Six visualisations simples : chiffre, courbe, barres, répartition, calendrier et tableau.
+- Sélection manuelle de tags d’exercices (Pull-up, Dip, Squat, etc.) issus du classeur FitNotes ; plusieurs tags peuvent être sélectionnés ensemble.
+- Quatre agrégations disponibles : moyenne, somme, maximum et minimum.
+- Périodes prédéfinies et options d’apparence réduites.
 - Comparaison à la période précédente ou à la même période l'année précédente.
 - Formules déclaratives sécurisées : arithmétique, abs, round, min, max, sum, avg, count, ratio et percentChange ; parser AST en liste blanche, sans eval/new Function.
 - Barres empilées avec dimension de série ; calendrier journalier sur 12 mois.
