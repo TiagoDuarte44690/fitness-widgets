@@ -23,7 +23,7 @@ test("browser loads FitNotes, selects exercise tags and saves a simplified widge
     const pageErrors = [];
     page.on("pageerror", error => pageErrors.push(error.message));
     await page.goto("http://127.0.0.1:" + server.address().port + "/app/widget-builder/", { waitUntil: "networkidle" });
-    await page.waitForFunction(() => /^[1-9]\\d* enregistrements$/.test(document.querySelector("#row-count")?.textContent || ""), { timeout: 45000 });
+    await page.waitForFunction(() => /^[1-9]\d* enregistrements$/.test(document.querySelector("#row-count")?.textContent || ""), { timeout: 45000 });
     assert.match(await page.locator("#import-message").textContent(), /Source GitHub synchronisée/);
     await page.locator("#add-widget").click();
     await page.locator("#widget-name").fill("Test tags exercices");
