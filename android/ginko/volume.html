@@ -97,14 +97,14 @@ svg{width:100%;height:100%;display:block}
     all.push({date,group:t.group,minutes,load:minutes*t.coef});
    }
   }
-  return all.filter(s=>s.date<=today);
+  return all;
  }
- function weekly(sessions,today,n,groups){
+ function weekly(sessions,planned,today,n,groups){
   const out=[];
   for(let i=n-1;i>=0;i--){
-   const mon=add(monday(today),-7*i),sun=add(mon,6),ss=sessions.filter(s=>s.date>=mon&&s.date<=sun),by={};
+   const mon=add(monday(today),-7*i),sun=add(mon,6),ss=sessions.filter(s=>s.date>=mon&&s.date<=sun),pp=planned.filter(s=>s.date>=mon&&s.date<=sun),by={};
    groups.forEach(g=>by[g]=0);ss.forEach(s=>by[s.group]=(by[s.group]||0)+s.load);
-   out.push({monday:mon,weekNum:weekNo(mon),total:ss.reduce((v,s)=>v+s.load,0),minutes:ss.reduce((v,s)=>v+(s.minutes||0),0),count:ss.length,byGroup:by,planned:0,plannedMinutes:0});
+   out.push({monday:mon,weekNum:weekNo(mon),total:ss.reduce((v,s)=>v+s.load,0),minutes:ss.reduce((v,s)=>v+(s.minutes||0),0),count:ss.length,byGroup:by,planned:pp.reduce((v,s)=>v+s.load,0),plannedMinutes:pp.reduce((v,s)=>v+(s.minutes||0),0)});
   }
   return out;
  }
@@ -115,12 +115,12 @@ svg{width:100%;height:100%;display:block}
   let s='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">';
   for(let h=0;h<=topHours;h+=step){const y=yMin(h*60);s+='<path d="M'+axis+' '+y+' H'+W+'" stroke="'+(h===0?'#988FB2':'#2D2345')+'" stroke-dasharray="2 4" stroke-width=".7"/><text x="'+(axis-4)+'" y="'+(y+2.5)+'" text-anchor="end" fill="#FF9F1C" font-size="6">'+h+'h</text>';}
   weeks.forEach((w,i)=>{const x=axis+i*slot+(slot-bw)/2,h=w.total/max*plotH,hs=w.total>0?h*((w.strength||0)/w.total):0,sp=h-hs,y=bottom-h,is=i===weeks.length-1;
-   if(h>0){s+='<rect x="'+x+'" y="'+(bottom-hs)+'" width="'+bw+'" height="'+hs+'" rx="2" fill="'+(is?'#A355FF':'#6A3FA6')+'"/><rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+sp+'" rx="2" fill="'+(is?'#FF007F':'#A8286F')+'"/>';}
+   if(hPlan>0)s+='<rect x="'+x+'" y="'+(bottom-h-hPlan)+'" width="'+bw+'" height="'+(h+hPlan)+'" rx="2" fill="#FF007F" opacity=".35"/>';if(h>0){s+='<rect x="'+x+'" y="'+(bottom-hs)+'" width="'+bw+'" height="'+hs+'" rx="2" fill="'+(is?'#A355FF':'#6A3FA6')+'"/><rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+sp+'" rx="2" fill="'+(is?'#FF007F':'#A8286F')+'"/>';}
    s+='<text x="'+(axis+i*slot+slot/2)+'" y="'+(H-1)+'" text-anchor="middle" fill="'+(is?'#fff':'#988FB2')+'" font-size="6">S'+String(w.weekNum).padStart(2,'0')+'</text>';
   });
-  const pts=weeks.map((w,i)=>[axis+i*slot+slot/2,yMin(w.minutes||0)]);
-  if(pts.length>1){let d='';pts.forEach((p,i)=>{if(!i){d+='M'+p[0]+' '+p[1];return;}const a=pts[i-1],b=p,len=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len;for(let t=0;t<len;t+=6){const e=Math.min(t+3.5,len);d+='M'+(a[0]+ux*t)+' '+(a[1]+uy*t)+'L'+(a[0]+ux*e)+' '+(a[1]+uy*e);}});s+='<path d="'+d+'" fill="none" stroke="#0B0813" stroke-width="3.5"/><path d="'+d+'" fill="none" stroke="#FF9F1C" stroke-width="1.5"/>';}
-  pts.forEach((p,i)=>s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(i===pts.length-1?2.5:1.8)+'" fill="#FF9F1C" stroke="#0B0813" stroke-width="1"/>');
+  const pts=weeks.map((w,i)=>[axis+i*slot+slot/2,yMin(w.minutes||0)]);const last=weeks[weeks.length-1],projected=last.plannedMinutes>0?[pts[pts.length-1][0],yMin(last.minutes+last.plannedMinutes)]:null;const linePts=projected?pts.slice(0,-1).concat([projected]):pts;
+  if(linePts.length>1){let d='';linePts.forEach((p,i)=>{if(!i){d+='M'+p[0]+' '+p[1];return;}const a=pts[i-1],b=p,len=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len;for(let t=0;t<len;t+=6){const e=Math.min(t+3.5,len);d+='M'+(a[0]+ux*t)+' '+(a[1]+uy*t)+'L'+(a[0]+ux*e)+' '+(a[1]+uy*e);}});s+='<path d="'+d+'" fill="none" stroke="#0B0813" stroke-width="3.5"/><path d="'+d+'" fill="none" stroke="#FF9F1C" stroke-width="1.5"/>';}
+  if(projected)s+='<circle cx="'+projected[0]+'" cy="'+projected[1]+'" r="2.5" fill="#0B0813" stroke="#FF007F" stroke-width="1.4"/>';pts.forEach((p,i)=>{if(projected&&i===pts.length-1)return;s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(i===pts.length-1?2.5:1.8)+'" fill="#FF9F1C" stroke="#0B0813" stroke-width="1"/>';});
   return s+'</svg>';
  }
  try{
@@ -129,9 +129,9 @@ svg{width:100%;height:100%;display:block}
   const buffer=await response.arrayBuffer();let binary='';const bytes=new Uint8Array(buffer);for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
   const matrix=await window.FitNotesData.parseWorkbook(btoa(binary),'Entraînements');
   const table=window.FitNotesData.normalizeTable(matrix);
-  const cfg=makeConfig(det,obj,vol),today=iso(new Date()),sessions=buildHistory(table,cfg,today);
+  const cfg=makeConfig(det,obj,vol),today=iso(new Date()),allSessions=buildHistory(table,cfg,today),sessions=allSessions.filter(s=>s.date<=today),planned=allSessions.filter(s=>s.date>today);
   const months=cfg.load.monthsShown===undefined?4:cfg.load.monthsShown;if(typeof months!=='number'||months<1)throw Error('load.monthsShown invalide.');
-  const weeks=weekly(sessions,today,Math.round(months*52/12),cfg.groups),sportGroups=new Set((vol.categories&&vol.categories.sport)||['Souplesse','Escalade','Pole dance','Badminton']);
+  const weeks=weekly(sessions,planned,today,Math.round(months*52/12),cfg.groups),sportGroups=new Set((vol.categories&&vol.categories.sport)||['Souplesse','Escalade','Pole dance','Badminton']);
   weeks.forEach(w=>{const sport=Object.entries(w.byGroup).reduce((s,[g,v])=>sportGroups.has(g)?s+v:s,0);w.sport=sport;w.strength=w.total-sport;});
   $('week').textContent='Semaine '+weeks[weeks.length-1].weekNum;
   $('chart').className='';$('chart').innerHTML=draw(weeks,cfg.groups);
