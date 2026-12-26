@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="widget-refresh" content="1800">
+<meta name="widget-async">
+<title>Volume d'entraînement</title>
+<style>
+:root{color-scheme:dark;--bg:#0B0813;--card:#161124;--white:#fff;--muted:#988FB2;--border:#2D2345;--pink:#FF007F;--pink-dim:#A8286F;--violet:#A355FF;--violet-dim:#6A3FA6;--orange:#FF9F1C}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;color:var(--white);font-family:"Google Sans Flex",system-ui,sans-serif}
+body{padding:10px;background:var(--bg);border-radius:var(--sys-widget-radius,18px)}
+#app{height:100%;display:flex;flex-direction:column;min-height:0}
+header{display:flex;align-items:center;gap:8px;min-height:26px}
+.heading{min-width:0;flex:1}.title{font-size:14px;font-weight:750;line-height:1.15}.legend{display:flex;gap:9px;flex-wrap:wrap;margin-top:4px;font-size:8px;font-weight:700;letter-spacing:.03em}
+.legend span{display:inline-flex;align-items:center;gap:4px}.dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.week{white-space:nowrap;background:var(--card);border:1px solid var(--border);border-radius:7px;padding:4px 7px;color:var(--pink);font-size:9px;font-weight:800}
+#chart{flex:1;min-height:0;width:100%;margin-top:5px}
+svg{width:100%;height:100%;display:block}
+.status{font-size:10px;color:var(--muted);padding:10px 2px}
+#error{color:#ff8cae}
+#refresh{font-size:8px;color:var(--muted);opacity:.75}
+</style>
+<script src="https://raw.githubusercontent.com/TiagoDuarte44690/fitness-widgets/main/shared/FitNotesData.js"></script>
+</head>
+<body>
+<div id="app">
+<header>
+ <div class="heading">
+  <div class="title">Volume d'entraînement</div>
+  <div class="legend">
+   <span style="color:var(--violet)"><i class="dot" style="background:var(--violet)"></i>RENFORCEMENT</span>
+   <span style="color:var(--pink)"><i class="dot" style="background:var(--pink)"></i>SPORT</span>
+   <span style="color:var(--orange)"><i class="dot" style="background:var(--orange)"></i>TEMPS</span>
+  </div>
+ </div>
+ <div class="week" id="week">…</div>
+</header>
+<div id="chart" class="status">Chargement des données FitNotes…</div>
+<div id="refresh" data-action="refresh" aria-label="Actualiser le volume">Actualisé automatiquement · toucher pour actualiser</div>
+</div>
+<script>
+(async()=>{
+ const $=id=>document.getElementById(id);
+ const BASE='https://raw.githubusercontent.com/TiagoDuarte44690/fitness-widgets/main/';
+ const get=async path=>{const r=await fetch(BASE+path,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status+' : '+path);return r;};
+ const json=async path=>(await get(path)).json();
+ const pad=n=>String(n).padStart(2,'0');
+ const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+ const utc=day=>{const [y,m,d]=day.split('-').map(Number);return Date.UTC(y,m-1,d);};
+ const fromUTC=ms=>{const d=new Date(ms);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());};
+ const add=(day,n)=>fromUTC(utc(day)+n*86400000);
+ const dow=day=>(new Date(utc(day)).getUTCDay()+6)%7;
+ const monday=day=>add(day,-dow(day));
+ const weekNo=day=>{const d=new Date(utc(day));d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));return Math.ceil(((d-Date.UTC(d.getUTCFullYear(),0,1))/86400000+1)/7);};
+ const parseMinutes=t=>{const p=String(t||'').split(':').map(Number);if(!p.length||p.some(Number.isNaN))return 0;if(p.length===3)return p[0]*60+p[1]+p[2]/60;if(p.length===2)return p[0]+p[1]/60;return 0;};
+ const re=(s)=>new RegExp(s,'i');
+ function makeConfig(detection,objective,volume){
+  const activities={};
+  for(const [key,base] of Object.entries(detection.activities)){
+   const intensity=volume.activities[key]||(base.detect.length===0?{coef:0}:undefined);
+   if(!intensity)throw Error('Activité absente de volume.json : '+key);
+   const tracked=!!objective.activities[key],plan=objective.activities[key]||{priority:3,quota:1,duration:intensity.duration,recoveryHours:0};
+   if(!tracked&&intensity.duration===undefined)throw Error('Durée manquante pour '+key);
+   activities[key]={...base,tracked,priority:plan.priority,indicative:plan.indicative===true,showMinutes:plan.showMinutes!==false,quota:plan.quota,duration:plan.duration??intensity.duration,recoveryHours:plan.recoveryHours,coef:intensity.coef,repLoad:intensity.repLoad??0,detect:base.detect.map(rule=>({credit:rule.credit,all:rule.all.map(x=>({exercise:re(x.exercise),sets:x.sets}))})),bonus:(base.bonus||[]).map(x=>({...x,exercise:re(x.exercise)}))};
+  }
+  const timed=detection.timed.map(t=>{const s=volume.timed[t.key];if(!s)throw Error('Réglage timed absent : '+t.key);return {...t,category:t.category?re(t.category):null,exercise:re(t.exercise),also:t.also?{exercise:re(t.also.exercise),requiresTime:t.also.requiresTime===true}:null,coef:s.coef,fallbackMinutes:s.fallbackMinutes};});
+  return {activities,timed,groups:volume.groups,load:volume.load};
+ }
+ function buildHistory(table,cfg,today){
+  const col=n=>table.headers.indexOf(n),iDate=col('Date'),iEx=col('Exercise'),iCat=col('Category'),iTime=col('Time'),iWarm=col('Is Warmup'),iReps=col('Reps'),iWeight=col('Weight (kg)');
+  if(iDate<0||iEx<0||iCat<0)throw Error('Colonnes FitNotes manquantes : Date, Exercise, Category.');
+  const byDay=new Map();
+  for(const row of table.rows){
+   const date=row[iDate];if(!/^\d{4}-\d{2}-\d{2}$/.test(date||''))continue;
+   if(iWarm>=0&&['1','true'].includes(String(row[iWarm]).toLowerCase()))continue;
+   if(!byDay.has(date))byDay.set(date,[]);
+   byDay.get(date).push({exercise:String(row[iEx]||'').trim(),category:String(row[iCat]||'').trim(),weight:iWeight>=0?Number(String(row[iWeight]).replace(',','.'))||0:0,reps:iReps>=0?Math.max(0,Math.floor(Number(String(row[iReps]).replace(',','.'))||0)):0,minutes:iTime>=0?parseMinutes(row[iTime]):0});
+  }
+  const all=[];
+  for(const [date,rows] of [...byDay].sort((a,b)=>a[0].localeCompare(b[0]))){
+   for(const [key,a] of Object.entries(cfg.activities)){
+    let best=0,total=0;
+    for(const rule of a.detect){if(rule.all.every(q=>rows.filter(r=>q.exercise.test(r.exercise)).length>=q.sets)){total+=rule.credit;best=Math.max(best,rule.credit);}}
+    const credit=a.sum?total:best;if(credit<=0)continue;
+    const bonus=(a.bonus||[]).filter(q=>rows.filter(r=>q.exercise.test(r.exercise)).length>=q.sets).reduce((s,q)=>s+q.minutes,0);
+    const minutes=a.duration*credit+bonus;let load=minutes*a.coef;
+    if(a.repLoad>0){const body=(cfg.load&&cfg.load.bodyWeightKg)||75,counted=[...a.detect.flatMap(r=>r.all),...(a.bonus||[])];const reps=rows.filter(r=>counted.some(q=>q.exercise.test(r.exercise))).reduce((s,r)=>s+r.reps*Math.max(.3,1+r.weight/body),0)*a.repLoad;if(reps>0)load=reps;}
+    all.push({date,group:a.group,load,minutes});
+   }
+   const taken=new Set();
+   for(const t of cfg.timed){
+    const matched=rows.filter((r,i)=>!taken.has(i)&&(((!t.category||t.category.test(r.category))&&t.exercise.test(r.exercise))||(t.also&&t.also.exercise.test(r.exercise)&&(!t.also.requiresTime||r.minutes>0))));
+    if(!matched.length)continue;
+    rows.forEach((r,i)=>{if(matched.includes(r))taken.add(i);});
+    const recorded=matched.reduce((s,r)=>s+r.minutes,0),minutes=recorded>0?recorded:t.fallbackMinutes;
+    all.push({date,group:t.group,minutes,load:minutes*t.coef});
+   }
+  }
+  return all.filter(s=>s.date<=today);
+ }
+ function weekly(sessions,today,n,groups){
+  const out=[];
+  for(let i=n-1;i>=0;i--){
+   const mon=add(monday(today),-7*i),sun=add(mon,6),ss=sessions.filter(s=>s.date>=mon&&s.date<=sun),by={};
+   groups.forEach(g=>by[g]=0);ss.forEach(s=>by[s.group]=(by[s.group]||0)+s.load);
+   out.push({monday:mon,weekNum:weekNo(mon),total:ss.reduce((v,s)=>v+s.load,0),minutes:ss.reduce((v,s)=>v+(s.minutes||0),0),count:ss.length,byGroup:by,planned:0,plannedMinutes:0});
+  }
+  return out;
+ }
+ function draw(weeks,groups){
+  const W=Math.max(240,Math.round(widget.width-20)),H=Math.max(70,Math.round(widget.height-58)),axis=23,top=4,bottom=H-12,plotH=bottom-top,slot=(W-axis)/weeks.length,bw=slot*.8;
+  const max=Math.max(1,...weeks.map(w=>w.total+(w.planned||0))),maxMin=Math.max(1,...weeks.map(w=>w.minutes||0));
+  const step=[1,2,5,10,20,50].find(n=>Math.ceil(maxMin/60/n)<=3)||50,topHours=Math.ceil(maxMin/60/step)*step,yMin=m=>bottom-(m/(topHours*60))*plotH;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">';
+  for(let h=0;h<=topHours;h+=step){const y=yMin(h*60);s+='<path d="M'+axis+' '+y+' H'+W+'" stroke="'+(h===0?'#988FB2':'#2D2345')+'" stroke-dasharray="2 4" stroke-width=".7"/><text x="'+(axis-4)+'" y="'+(y+2.5)+'" text-anchor="end" fill="#FF9F1C" font-size="6">'+h+'h</text>';}
+  weeks.forEach((w,i)=>{const x=axis+i*slot+(slot-bw)/2,h=w.total/max*plotH,hs=w.total>0?h*((w.strength||0)/w.total):0,sp=h-hs,y=bottom-h,is=i===weeks.length-1;
+   if(h>0){s+='<rect x="'+x+'" y="'+(bottom-hs)+'" width="'+bw+'" height="'+hs+'" rx="2" fill="'+(is?'#A355FF':'#6A3FA6')+'"/><rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+sp+'" rx="2" fill="'+(is?'#FF007F':'#A8286F')+'"/>';}
+   s+='<text x="'+(axis+i*slot+slot/2)+'" y="'+(H-1)+'" text-anchor="middle" fill="'+(is?'#fff':'#988FB2')+'" font-size="6">S'+String(w.weekNum).padStart(2,'0')+'</text>';
+  });
+  const pts=weeks.map((w,i)=>[axis+i*slot+slot/2,yMin(w.minutes||0)]);
+  if(pts.length>1){let d='';pts.forEach((p,i)=>{if(!i){d+='M'+p[0]+' '+p[1];return;}const a=pts[i-1],b=p,len=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len;for(let t=0;t<len;t+=6){const e=Math.min(t+3.5,len);d+='M'+(a[0]+ux*t)+' '+(a[1]+uy*t)+'L'+(a[0]+ux*e)+' '+(a[1]+uy*e);}});s+='<path d="'+d+'" fill="none" stroke="#0B0813" stroke-width="3.5"/><path d="'+d+'" fill="none" stroke="#FF9F1C" stroke-width="1.5"/>';}
+  pts.forEach((p,i)=>s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(i===pts.length-1?2.5:1.8)+'" fill="#FF9F1C" stroke="#0B0813" stroke-width="1"/>');
+  return s+'</svg>';
+ }
+ try{
+  if(!window.FitNotesData)throw Error('Le parseur FitNotes n’a pas été chargé. Autorise raw.githubusercontent.com dans Ginko.');
+  const [response,det,obj,vol]=await Promise.all([get('data/Data.xlsx'),json('shared/config/detection.json'),json('objectif/config/objectif.json'),json('volume/config/volume.json')]);
+  const buffer=await response.arrayBuffer();let binary='';const bytes=new Uint8Array(buffer);for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  const matrix=await window.FitNotesData.parseWorkbook(btoa(binary),'Entraînements');
+  const table=window.FitNotesData.normalizeTable(matrix);
+  const cfg=makeConfig(det,obj,vol),today=iso(new Date()),sessions=buildHistory(table,cfg,today);
+  const months=cfg.load.monthsShown===undefined?4:cfg.load.monthsShown;if(typeof months!=='number'||months<1)throw Error('load.monthsShown invalide.');
+  const weeks=weekly(sessions,today,Math.round(months*52/12),cfg.groups),sportGroups=new Set((vol.categories&&vol.categories.sport)||['Souplesse','Escalade','Pole dance','Badminton']);
+  weeks.forEach(w=>{const sport=Object.entries(w.byGroup).reduce((s,[g,v])=>sportGroups.has(g)?s+v:s,0);w.sport=sport;w.strength=w.total-sport;});
+  $('week').textContent='Semaine '+weeks[weeks.length-1].weekNum;
+  $('chart').className='';$('chart').innerHTML=draw(weeks,cfg.groups);
+ }catch(e){$('chart').className='status';$('chart').innerHTML='<span id="error">VOLUME · '+String(e.message||e).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</span>';}
+ finally{widget.done();}
+})();
+</script>
+</body>
+</html>
