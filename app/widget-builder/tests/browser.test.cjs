@@ -36,6 +36,10 @@ test("browser loads FitNotes, selects exercise tags and saves a simplified widge
     assert.match(await page.locator("#exercise-suggestions").textContent(), /Dip x4/);
     await page.locator("#exercise-suggestions [data-add-exercise]").first().click();
     assert.equal(await page.locator("#exercise-selected .exercise-chip").count(), 1);
+    await page.locator("#exercise-search").focus();
+    await page.locator("#exercise-search").press("Backspace");
+    await page.locator("#exercise-search").press("Delete");
+    assert.equal(await page.locator("#exercise-selected .exercise-chip").count(), 1);
     await page.locator("#aggregation").selectOption("sum");
     await page.locator("#save-widget").click();
     await page.waitForSelector(".widget-card");
