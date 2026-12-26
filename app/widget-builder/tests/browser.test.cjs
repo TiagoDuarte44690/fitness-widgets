@@ -23,15 +23,14 @@ test("browser loads repository Data.xlsx and builds a simple multi-exercise char
     const pageErrors = [];
     page.on("pageerror", error => pageErrors.push(error.message));
     await page.goto("http://127.0.0.1:" + server.address().port + "/app/widget-builder/", { waitUntil: "networkidle" });
-    await page.waitForFunction(() => /^[1-9]\\d* enregistrements$/.test(document.querySelector("#row-count")?.textContent || ""), { timeout: 45000 });
+    await page.waitForFunction(() => /^[1-9]\d* enregistrements$/.test(document.querySelector("#row-count")?.textContent || ""), { timeout: 45000 });
     assert.match(await page.locator("#import-message").textContent(), /Source GitHub synchronisée/);
     await page.locator("#add-widget").click();
     await page.locator("#widget-name").fill("Test E2E FitNotes");
     assert.equal(await page.locator("#dimension").inputValue(), "date");
     assert.equal(await page.locator("#aggregation").inputValue(), "avg");
-    assert.equal(await page.locator("#template-choices [data-template=\\"line\\"]").count(), 1);
+    assert.equal(await page.locator("#template-choices [data-template=line]").count(), 1);
     const firstExercise = page.locator("[data-exercise-toggle]").first();
-    const firstName = await firstExercise.getAttribute("data-exercise-toggle");
     await firstExercise.check();
     assert.match(await page.locator("#exercise-count").textContent(), /1 sélectionné/);
     assert.equal(await page.locator("[data-exercise-remove]").count(), 1);
