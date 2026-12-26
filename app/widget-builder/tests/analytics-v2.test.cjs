@@ -49,3 +49,20 @@ test("manual exercise tags include only selected exercises",()=>{
  const none=A.runQuery({template:"kpi",metric:"reps",aggregation:"sum",period:"all",exercises:[]},records,fields);
  assert.equal(none.filtered,0);
 });
+
+test("multi-exercise line aggregation stays separate by exercise and session",()=>{
+ const data=[
+  {date:"2026-01-05",exercise:"Tractions",reps:10,warmup:false},
+  {date:"2026-01-05",exercise:"Tractions",reps:8,warmup:false},
+  {date:"2026-01-05",exercise:"Pompes",reps:20,warmup:false},
+  {date:"2026-01-06",exercise:"Tractions",reps:12,warmup:false},
+  {date:"2026-01-06",exercise:"Pompes",reps:30,warmup:false}
+ ];
+ const q=A.runQuery({template:"line",dimension:"date",metric:"reps",aggregation:"avg",bucket:"day",period:"all",exercises:["Tractions","Pompes"]},data,fields);
+ assert.equal(q.rows.length,2);
+ assert.deepEqual(Object.keys(q.rows[0].series).sort(),["Pompes","Tractions"]);
+ assert.equal(q.rows[0].series.Tractions,9);
+ assert.equal(q.rows[0].series.Pompes,20);
+ assert.equal(q.rows[1].series.Tractions,12);
+ assert.equal(q.rows[1].series.Pompes,30);
+});
