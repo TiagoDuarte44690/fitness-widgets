@@ -41,3 +41,11 @@ test("calendar heatmap retains daily date keys and excludes warmups",()=>{
  assert.equal(q.filtered,3);
 });
 test("weekly buckets start on ISO Monday",()=>assert.equal(A.bucket("2026-01-07","week"),"2026-01-05"));
+
+test("manual exercise tags include only selected exercises",()=>{
+ const q=A.runQuery({template:"kpi",metric:"reps",aggregation:"sum",period:"all",exercises:["Squat","Bench"]},records,fields);
+ assert.equal(q.filtered,2);
+ assert.equal(q.value,13);
+ const none=A.runQuery({template:"kpi",metric:"reps",aggregation:"sum",period:"all",exercises:[]},records,fields);
+ assert.equal(none.filtered,0);
+});
