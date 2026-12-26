@@ -113,3 +113,28 @@ test("formula aggregates respect field-specific aggregation rules", () => {
   assert.equal(analytics.inferUnit(workVolume, fields), "kg·reps");
   assert.equal(analytics.evaluate(workVolume, {}, [{ weightKg: 20, reps: 5 }, { weightKg: 30, reps: 10 }]), 400);
 });
+
+test("query supports multiple selected exercises as a single IN filter", () => {
+  const result = analytics.runQuery({
+    template: "kpi", metric: "reps", aggregation: "sum", period: "all",
+    exercises: ["Squat", "Bench"], exercise: "", category: "", min: ""
+  }, [
+    { date: "2026-03-01", exercise: "Squat", reps: 5, warmup: false },
+    { date: "2026-03-02", exercise: "Bench", reps: 8, warmup: false },
+    { date: "2026-03-03", exercise: "Deadlift", reps: 12, warmup: false },
+    { date: "2026-03-04", exercise: "Squat", reps: 2, warmup: true }
+  ], [{ id: "exercise", type: "string" }, { id: "reps", type: "number" }]);
+  assert.equal(result.filtered, 2);
+  assert.equal(result.value, 13);
+});
+test("legacy single-exercise widget configuration remains compatible", () => {
+  const result = analytics.runQuery({
+    template: "kpi", metric: "reps", aggregation: "sum", period: "all",
+    exercise: "Squat", category: "", min: ""
+  }, [
+    { date: "2026-03-01", exercise: "Squat", reps: 5, warmup: false },
+    { date: "2026-03-02", exercise: "Bench", reps: 8, warmup: false }
+  ], [{ id: "exercise", type: "string" }, { id: "reps", type: "number" }]);
+  assert.equal(result.filtered, 1);
+  assert.equal(result.value, 5);
+});
