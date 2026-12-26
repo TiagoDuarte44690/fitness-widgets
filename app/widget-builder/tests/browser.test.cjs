@@ -30,7 +30,10 @@ test("browser loads FitNotes, selects exercise tags and saves a simplified widge
     assert.equal(await page.locator("#template-choices [data-template]").count(), 6);
     assert.deepEqual(await page.locator("#aggregation option").allTextContents(), ["Moyenne", "Somme", "Maximum", "Minimum"]);
     assert.equal(await page.locator("#exercise-search").count(), 1);
-    await page.locator("#exercise-search").focus();
+    await page.locator("#exercise-search").fill("Pull-up x4");
+    assert.match(await page.locator("#exercise-suggestions").textContent(), /Pull-up x4/);
+    await page.locator("#exercise-search").fill("Dip x4");
+    assert.match(await page.locator("#exercise-suggestions").textContent(), /Dip x4/);
     await page.locator("#exercise-suggestions [data-add-exercise]").first().click();
     assert.equal(await page.locator("#exercise-selected .exercise-chip").count(), 1);
     await page.locator("#aggregation").selectOption("sum");
