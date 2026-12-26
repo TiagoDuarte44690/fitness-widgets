@@ -40,7 +40,7 @@ test("browser loads repository Data.xlsx and builds a simple multi-exercise char
     await page.waitForSelector(".widget-card");
     assert.match(await page.locator("#dashboard-grid").textContent(), /Test E2E FitNotes/);
     await page.reload({ waitUntil: "networkidle" });
-    await page.waitForFunction(() => /^[1-9]\\d* enregistrements$/.test(document.querySelector("#row-count")?.textContent || ""), null, { timeout: 45000 });
+    await page.waitForFunction(() => /^[1-9]\d* enregistrements$/.test(document.querySelector("#row-count")?.textContent || ""), null, { timeout: 45000 });
     await page.waitForSelector(".widget-card");
     assert.match(await page.locator("#dashboard-grid").textContent(), /Test E2E FitNotes/);
     page.on("dialog", dialog => dialog.accept());
