@@ -29,8 +29,10 @@ test("browser loads FitNotes, selects exercise tags and saves a simplified widge
     await page.locator("#widget-name").fill("Test tags exercices");
     assert.equal(await page.locator("#template-choices [data-template]").count(), 6);
     assert.deepEqual(await page.locator("#aggregation option").allTextContents(), ["Moyenne", "Somme", "Maximum", "Minimum"]);
-    assert.equal(await page.locator("#exercise-tags input[type=checkbox]").count() > 0, true);
-    await page.locator("#exercise-tags input[type=checkbox]").first().check();
+    assert.equal(await page.locator("#exercise-search").count(), 1);
+    await page.locator("#exercise-search").focus();
+    await page.locator("#exercise-suggestions [data-add-exercise]").first().click();
+    assert.equal(await page.locator("#exercise-selected .exercise-chip").count(), 1);
     await page.locator("#aggregation").selectOption("sum");
     await page.locator("#save-widget").click();
     await page.waitForSelector(".widget-card");
