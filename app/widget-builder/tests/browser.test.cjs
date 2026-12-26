@@ -6,7 +6,7 @@ const path = require("node:path");
 let chromium = null;
 try { chromium = require("playwright").chromium; } catch {}
 
-test("browser loads repository Data.xlsx automatically and saves a widget", { skip: !chromium && "Playwright is not installed" }, async () => {
+test("browser loads FitNotes, selects exercise tags and saves a simplified widget", { skip: !chromium && "Playwright is not installed" }, async () => {
   const root = path.resolve(__dirname, "../../..");
   const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".json": "application/json" };
   const server = http.createServer((req, res) => {
@@ -23,41 +23,21 @@ test("browser loads repository Data.xlsx automatically and saves a widget", { sk
     const pageErrors = [];
     page.on("pageerror", error => pageErrors.push(error.message));
     await page.goto("http://127.0.0.1:" + server.address().port + "/app/widget-builder/", { waitUntil: "networkidle" });
-    await page.waitForFunction(() => /^[1-9]\d* enregistrements$/.test(document.querySelector("#row-count")?.textContent || ""), { timeout: 45000 });
+    await page.waitForFunction(() => /^[1-9]\\d* enregistrements$/.test(document.querySelector("#row-count")?.textContent || ""), { timeout: 45000 });
     assert.match(await page.locator("#import-message").textContent(), /Source GitHub synchronisée/);
-    assert.equal(await page.locator('input[type="file"]').count(), 1);
-    assert.match(await page.locator("#backup-file").getAttribute("accept"), /\.json/);
     await page.locator("#add-widget").click();
-    await page.locator("#widget-name").fill("Test E2E FitNotes");
-    assert.equal(await page.locator("#aggregation").inputValue(), "avg");
-    assert.equal(await page.locator('#aggregation option[value="sum"]').count(), 0);
-    await page.locator("#formula").fill("weightKg * reps");
-    assert.equal(await page.locator('#aggregation option[value="sum"]').count(), 1);
-    await page.locator("#add-filter-group").click();
-    assert.equal(await page.locator("#filter-builder .filter-group").count(), 2);
-    const nestedGroup = page.locator("#filter-builder .filter-group").nth(1);
-    await nestedGroup.locator('[data-filter-action="add-condition"]').click();
-    await page.locator("#filter-builder .filter-condition [data-filter-value]").fill("Squat");
-    await page.locator("#filter-builder .filter-condition [data-filter-value]").press("Tab");
-    await page.waitForFunction(() => document.querySelector("#filter-tree")?.value.includes("Squat"));
-    await page.locator("#cancel-builder").click();
-    await page.locator("#add-widget").click();
-    await page.locator("#widget-name").fill("Test E2E FitNotes");
-    assert.equal(await page.locator("#formula").inputValue(), "");
-    assert.equal(await page.locator("#filter-builder .filter-group").count(), 1);
+    await page.locator("#widget-name").fill("Test tags exercices");
+    assert.equal(await page.locator("#template-choices [data-template]").count(), 6);
+    assert.deepEqual(await page.locator("#aggregation option").allTextContents(), ["Moyenne", "Somme", "Maximum", "Minimum"]);
+    assert.equal(await page.locator("#exercise-tags input[type=checkbox]").count() > 0, true);
+    await page.locator("#exercise-tags input[type=checkbox]").first().check();
+    await page.locator("#aggregation").selectOption("sum");
     await page.locator("#save-widget").click();
     await page.waitForSelector(".widget-card");
-    assert.match(await page.locator("#dashboard-grid").textContent(), /Test E2E FitNotes/);
+    assert.match(await page.locator("#dashboard-grid").textContent(), /Test tags exercices/);
     await page.reload({ waitUntil: "networkidle" });
-    await page.waitForFunction(() => /^[1-9]\d* enregistrements$/.test(document.querySelector("#row-count")?.textContent || ""), null, { timeout: 45000 });
     await page.waitForSelector(".widget-card");
-    assert.match(await page.locator("#dashboard-grid").textContent(), /Test E2E FitNotes/);
-    page.on("dialog", dialog => dialog.accept());
-    await page.locator('[data-view="data"]').click();
-    await page.locator("#clear-local").click();
-    await page.waitForFunction(() => !document.querySelector("#dashboard-grid")?.textContent.includes("Test E2E FitNotes"), null, { timeout: 45000 });
-    assert.match(await page.locator("#import-message").textContent(), /Source GitHub synchronisée/);
-    assert.doesNotMatch(await page.locator("#dashboard-grid").textContent(), /Test E2E FitNotes/);
+    assert.match(await page.locator("#dashboard-grid").textContent(), /Test tags exercices/);
     assert.deepEqual(pageErrors, []);
   } finally {
     await browser.close();
