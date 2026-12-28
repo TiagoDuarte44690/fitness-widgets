@@ -140,33 +140,21 @@ async function getLoad() {
   const { sessions, planned } =
     history(D).build(table, cfg, today);
 
-  const {
-    acute,
-    chronicWeekly,
-    ratio
-  } = load(D).acuteChronic(cfg, sessions, today);
-
-  const end = D.addDays(today, cfg.load.acuteDays);
-
-  const ahead = (planned || [])
-    .filter(s => s.date > today && s.date <= end)
-    .reduce((total, s) => total + (s.load || 0), 0);
+  // Semaines calendaires complètes précédentes : ne pas inclure la semaine en cours.
+  const weeks = Math.max(1, Math.round(cfg.load.chronicDays / 7));
+  const rows = load(D).weekly(cfg, sessions, today, weeks + 1, planned);
+  const current = rows[rows.length - 1];
+  const previous = rows.slice(0, -1);
+  const baseline = previous.reduce((sum, w) => sum + w.total, 0) / weeks;
+  const actual = current.total;
+  const forecast = actual + current.planned;
 
   return {
-    acute,
-    chronicWeekly,
-
-    ratio:
-      Number.isFinite(ratio) && chronicWeekly > 0
-        ? ratio
-        : null,
-
-    projected:
-      chronicWeekly > 0
-        ? (acute + ahead) / chronicWeekly
-        : null,
-
-    hasPlanned: ahead > 0
+    acute: actual,
+    chronicWeekly: baseline,
+    ratio: baseline > 0 ? actual / baseline : null,
+    projected: baseline > 0 ? forecast / baseline : null,
+    hasPlanned: current.planned > 0
   };
 }
 
@@ -291,46 +279,25 @@ function drawRing(d, size) {
     return ctx.getImage();
   }
 
-  // ----------------------------------------------------------
-  // Calcul du remplissage
-  // ----------------------------------------------------------
-
+  // Deux couches : prévision en teinte claire, réalisé en couleur pleine.
   const ratio = Math.max(0, d.ratio);
-
-  const progress = Math.min(
-    ratio / RING.maxRatio,
-    1
-  );
-
-  const filled = ratio > 0
-    ? Math.max(
-        1,
-        Math.ceil(progress * RING.segments)
-      )
-    : 0;
-
-  // ----------------------------------------------------------
-  // Anneau segmenté
-  // ----------------------------------------------------------
+  const projected = Math.max(ratio, d.projected ?? ratio);
+  const count = value => Math.min(RING.segments,
+    Math.ceil(Math.max(0, value) / RING.maxRatio * RING.segments));
+  const filled = count(ratio);
+  const forecastFilled = count(projected);
 
   for (let i = 0; i < RING.segments; i++) {
     const from = RING.start + i * step + RING.gap / 2;
-
     const to = RING.start + (i + 1) * step - RING.gap / 2;
-
-    const segmentRatio =
-      ((i + 0.5) / RING.segments) * RING.maxRatio;
-
-    const color = i < filled
-      ? segmentColor(segmentRatio)
-      : COLOR.track;
-
-    ctx.setFillColor(color);
-
-    ctx.addPath(
-      sector(c, c, rOut, rIn, from, to)
-    );
-
+    const segmentRatio = ((i + 0.5) / RING.segments) * RING.maxRatio;
+    const color = segmentColor(segmentRatio);
+    if (i < filled) ctx.setFillColor(color);
+    else if (i < forecastFilled) {
+      // Mélange avec le fond : même code couleur, moins saturé visuellement.
+      ctx.setFillColor(new Color(color.hex, 0.38));
+    } else ctx.setFillColor(COLOR.track);
+    ctx.addPath(sector(c, c, rOut, rIn, from, to));
     ctx.fillPath();
   }
 
@@ -421,7 +388,7 @@ function drawRing(d, size) {
 
   // Légende
   line(
-    "VS HABITUELLE",
+    d.hasPlanned ? "PRÉV. " + formatPercent(d.projected) : "VS HABITUELLE",
     Font.boldSystemFont(7 * scale),
     COLOR.muted,
     c + 26 * scale,
