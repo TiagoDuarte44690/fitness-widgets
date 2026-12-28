@@ -288,18 +288,11 @@ function drawRing(d, size) {
     if (i < filled) ctx.setFillColor(color);
     else if (i < forecastFilled) {
       // Mélange avec le fond : même code couleur, moins saturé visuellement.
-      ctx.setFillColor(segmentColor(segmentRatio, 0.38));
-    } else ctx.setFillColor(COLOR.track);
+      ctx.setFillColor(segmentColor(segmentRatio, 0.55));
+    } else ctx.setFillColor(segmentColor(segmentRatio, 0.14));
     ctx.addPath(sector(c, c, rOut, rIn, from, to));
     ctx.fillPath();
   }
-
-  // Repère fixe à 100 % : la charge hebdomadaire habituelle.
-  const referenceAngle = RING.start + RING.span / RING.maxRatio;
-  ctx.setFillColor(new Color("#FFFFFF", 0.85));
-  ctx.addPath(sector(c, c, rOut + scale, rIn - scale,
-    referenceAngle - 0.8, referenceAngle + 0.8));
-  ctx.fillPath();
 
   // ----------------------------------------------------------
   // Point blanc intérieur
