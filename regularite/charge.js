@@ -162,36 +162,30 @@ async function getLoad() {
 // COULEURS ET STATUTS
 // ============================================================
 
+// Base 100 = moyenne des quatre semaines complètes précédentes.
+// Les mêmes seuils servent aux segments, au statut et au prévisionnel.
+function zone(ratio) {
+  if (ratio < 0.8) return { label: "FAIBLE", hex: "#00D2FF" };
+  if (ratio < 1.2) return { label: "NORMALE", hex: "#2EE59D" };
+  if (ratio < 1.3) return { label: "SOUTENUE", hex: "#E6E84A" };
+  if (ratio < 1.5) return { label: "ÉLEVÉE", hex: "#FF9800" };
+  return { label: "TRÈS ÉLEVÉE", hex: "#FF2E48" };
+}
+
 function segmentColor(ratio, alpha = 1) {
-  const hex = ratio < 0.8 ? "#00D2FF" :
-    ratio < 1.15 ? "#2EE59D" :
-    ratio < 1.3 ? "#E6E84A" :
-    ratio < 1.5 ? "#FF9800" : "#FF2E48";
-  return new Color(hex, alpha);
+  return new Color(zone(ratio).hex, alpha);
 }
 
 function statusColor(ratio) {
-  if (ratio < 0.8) return COLOR.cyan;
-  if (ratio <= 1.3) return COLOR.green;
-  if (ratio <= 1.5) return COLOR.orange;
-
-  return COLOR.red;
+  return segmentColor(ratio);
 }
 
 function statusLabel(ratio) {
-  if (ratio < 0.8) return "FAIBLE";
-  if (ratio <= 1.3) return "OPTIMALE";
-  if (ratio <= 1.5) return "ÉLEVÉE";
-
-  return "TRÈS ÉLEVÉE";
+  return zone(ratio).label;
 }
 
 function formatPercent(ratio) {
-  const percent = Math.round((ratio - 1) * 100);
-
-  return percent > 0
-    ? `+${percent}%`
-    : `${percent}%`;
+  return Math.round(Math.max(0, ratio) * 100) + "%";
 }
 
 // ============================================================
@@ -300,6 +294,13 @@ function drawRing(d, size) {
     ctx.fillPath();
   }
 
+  // Repère fixe à 100 % : la charge hebdomadaire habituelle.
+  const referenceAngle = RING.start + RING.span / RING.maxRatio;
+  ctx.setFillColor(new Color("#FFFFFF", 0.85));
+  ctx.addPath(sector(c, c, rOut + scale, rIn - scale,
+    referenceAngle - 0.8, referenceAngle + 0.8));
+  ctx.fillPath();
+
   // ----------------------------------------------------------
   // Point blanc intérieur
   // ----------------------------------------------------------
@@ -388,11 +389,11 @@ function drawRing(d, size) {
   // Légende
   line(
     d.hasPlanned ? "PRÉV. " + formatPercent(d.projected) : "VS HABITUELLE",
-    Font.boldSystemFont(7 * scale),
-    COLOR.muted,
+    Font.boldSystemFont(9 * scale),
+    d.hasPlanned ? statusColor(d.projected) : COLOR.muted,
     c + 26 * scale,
-    10 * scale,
-    82 * scale
+    13 * scale,
+    100 * scale
   );
 
   return ctx.getImage();
