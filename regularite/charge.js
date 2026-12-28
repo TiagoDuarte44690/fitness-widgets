@@ -162,13 +162,12 @@ async function getLoad() {
 // COULEURS ET STATUTS
 // ============================================================
 
-function segmentColor(ratio) {
-  if (ratio < 0.8) return COLOR.cyan;
-  if (ratio < 1.15) return COLOR.green;
-  if (ratio < 1.3) return COLOR.yellow;
-  if (ratio < 1.5) return COLOR.orange;
-
-  return COLOR.red;
+function segmentColor(ratio, alpha = 1) {
+  const hex = ratio < 0.8 ? "#00D2FF" :
+    ratio < 1.15 ? "#2EE59D" :
+    ratio < 1.3 ? "#E6E84A" :
+    ratio < 1.5 ? "#FF9800" : "#FF2E48";
+  return new Color(hex, alpha);
 }
 
 function statusColor(ratio) {
@@ -295,7 +294,7 @@ function drawRing(d, size) {
     if (i < filled) ctx.setFillColor(color);
     else if (i < forecastFilled) {
       // Mélange avec le fond : même code couleur, moins saturé visuellement.
-      ctx.setFillColor(new Color(color.hex, 0.38));
+      ctx.setFillColor(segmentColor(segmentRatio, 0.38));
     } else ctx.setFillColor(COLOR.track);
     ctx.addPath(sector(c, c, rOut, rIn, from, to));
     ctx.fillPath();
