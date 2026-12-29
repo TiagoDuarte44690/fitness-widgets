@@ -49,13 +49,17 @@ function repProgress(table, cfg, monday, sunday, D) {
     ...activity.detect.flatMap(rule => rule.all.map(req => req.exercise)),
     ...(activity.bonus || []).map(req => req.exercise)
   ]);
+  const matchesStrengthExercise = exercise => patterns.some(pattern => {
+    pattern.lastIndex = 0;
+    return pattern.test(exercise);
+  });
   const periods = [new Map(), new Map()];
   for (const row of table.rows) {
     const date = row[iDate];
     if (!date || date < previousMonday || date > sunday) continue;
     if (iWarmup >= 0 && ["1", "true"].includes(String(row[iWarmup]).toLowerCase())) continue;
     const exercise = String(row[iExercise] || "").trim();
-    if (!exercise || /\s+x1$/i.test(exercise) || !patterns.some(pattern => pattern.test(exercise))) continue;
+    if (!exercise || /\s+x1$/i.test(exercise) || !matchesStrengthExercise(exercise)) continue;
     const reps = Math.max(0, Math.floor(Number(String(row[iReps] || "0").replace(",", ".")) || 0));
     if (!reps) continue;
     const weight = iWeight >= 0 ? (Number(String(row[iWeight] || "0").replace(",", ".")) || 0) : 0;
@@ -64,29 +68,30 @@ function repProgress(table, cfg, monday, sunday, D) {
     if (!periods[period].has(name)) periods[period].set(name, new Map());
     const weights = periods[period].get(name);
     const key = weight.toFixed(2);
-    const current = weights.get(key) || { reps: 0, sets: 0 };
+    const current = weights.get(key) || { reps: 0 };
     current.reps += reps;
-    current.sets++;
     weights.set(key, current);
   }
 
-  let previous = 0, current = 0, comparable = 0, changedLoad = false;
+  let previous = 0, current = 0, comparable = 0, changedLoad = 0;
   for (const [exercise, oldWeights] of periods[0]) {
     const newWeights = periods[1].get(exercise);
     if (!newWeights) continue;
     const oldKeys = [...oldWeights.keys()].sort();
     const newKeys = [...newWeights.keys()].sort();
+    // Un changement de charge remet cet exercice à zéro, sans bloquer
+    // la comparaison des autres exercices restés à charge identique.
     if (oldKeys.length !== newKeys.length || oldKeys.some((key, i) => key !== newKeys[i])) {
-      changedLoad = true;
+      changedLoad++;
       continue;
     }
     previous += [...oldWeights.values()].reduce((sum, item) => sum + item.reps, 0);
     current += [...newWeights.values()].reduce((sum, item) => sum + item.reps, 0);
     comparable++;
   }
-  if (changedLoad) return { pct: null, status: "new-cycle" };
-  if (!comparable || previous <= 0) return { pct: null, status: "pending" };
-  return { pct: Math.round((current - previous) / previous * 100), status: "ready", comparable };
+  if (!comparable) return { pct: null, status: changedLoad ? "new-cycle" : "pending" };
+  if (previous <= 0) return { pct: null, status: "pending" };
+  return { pct: Math.round((current - previous) / previous * 100), status: "ready", comparable, changedLoad };
 }
 
 function groupBreakdown(sessions) {
@@ -139,8 +144,7 @@ function build(D, cfg, today, sessions, planned, table) {
     cell.borderColor=accent||new Color("#493044");
     cell.setPadding(5,6,5,6);return cell;
   }
-  // Deux rangées de trois jours, puis dimanche + synthèse large.
-  function dayTile(row,i){
+  function dayTile(row,i){ 
     const d=days[i], current=d.date===today, cell=tile(row,current?C.pink:null);
     const top=cell.addStack();top.topAlignContent();
     txt(top,DAYS[i],11,current?C.pink:C.white,true);
