@@ -33,18 +33,21 @@ function nameOf(cfg, s) {
   const a = cfg.activities[s.key] || cfg.timed.find(t => t.key === s.key) || {};
   return a.short || a.label || s.key;
 }
-function repProgress(table, cfg, monday, sunday, D) {
+function repProgress(table, cfg, monday, sunday, today, D) {
   const previousMonday = D.addDays(monday, -7);
   const headers = table.headers;
   const col = name => headers.indexOf(name);
   const iDate = col("Date"), iExercise = col("Exercise"), iWeight = col("Weight (kg)");
-  const iReps = col("Reps"), iWarmup = col("Is Warmup");
+  const iReps = col("Reps"), iWarmup = col("Is Warmup"), iKind = col("Kind");
   if ([iDate, iExercise, iReps].some(i => i < 0)) return { pct: null, status: "pending" };
 
-  // Seuls les exercices de renforcement quantifiables sont comparés.
-  // Les tests de maximum (x1) et les activités chronométrées sont exclus.
+  // Exercices de force suivis dans les routines : haut du corps, biceps,
+  // jambes, grip/avant-bras et doigts. Les tests x1 et activités chronométrées
+  // ne sont jamais intégrés à la progression.
   const activities = Object.entries(cfg.activities)
-    .filter(([key, activity]) => key !== "maximum" && activity.repLoad > 0 && activity.detect && activity.detect.length);
+    .filter(([key, activity]) => key !== "maximum" &&
+      (activity.repLoad > 0 || key === "grip" || key === "fingers") &&
+      activity.detect && activity.detect.length);
   const patterns = activities.flatMap(([, activity]) => [
     ...activity.detect.flatMap(rule => rule.all.map(req => req.exercise)),
     ...(activity.bonus || []).map(req => req.exercise)
@@ -53,45 +56,68 @@ function repProgress(table, cfg, monday, sunday, D) {
     pattern.lastIndex = 0;
     return pattern.test(exercise);
   });
+
+  // Une séance = une date + un exercice. On calcule les répétitions de chaque
+  // séance, puis la moyenne hebdomadaire : faire l'exercice 3 fois au lieu d'une
+  // ne triple donc plus artificiellement la progression.
   const periods = [new Map(), new Map()];
   for (const row of table.rows) {
     const date = row[iDate];
-    if (!date || date < previousMonday || date > sunday) continue;
+    if (!date || date < previousMonday || date > sunday || date > today) continue;
+    if (iKind >= 0 && String(row[iKind]).toLowerCase() !== "wr") continue;
     if (iWarmup >= 0 && ["1", "true"].includes(String(row[iWarmup]).toLowerCase())) continue;
     const exercise = String(row[iExercise] || "").trim();
-    if (!exercise || /\s+x1$/i.test(exercise) || !matchesStrengthExercise(exercise)) continue;
+    if (!exercise || /\\s+x1$/i.test(exercise) || !matchesStrengthExercise(exercise)) continue;
     const reps = Math.max(0, Math.floor(Number(String(row[iReps] || "0").replace(",", ".")) || 0));
     if (!reps) continue;
     const weight = iWeight >= 0 ? (Number(String(row[iWeight] || "0").replace(",", ".")) || 0) : 0;
     const period = date >= monday ? 1 : 0;
     const name = exercise.toLocaleLowerCase("fr");
     if (!periods[period].has(name)) periods[period].set(name, new Map());
-    const weights = periods[period].get(name);
+    const sessions = periods[period].get(name);
+    if (!sessions.has(date)) sessions.set(date, { reps: 0, sets: 0, loads: new Map() });
+    const session = sessions.get(date);
     const key = weight.toFixed(2);
-    const current = weights.get(key) || { reps: 0 };
-    current.reps += reps;
-    weights.set(key, current);
+    const load = session.loads.get(key) || { reps: 0, sets: 0 };
+    load.reps += reps;
+    load.sets++;
+    session.loads.set(key, load);
+    session.reps += reps;
+    session.sets++;
   }
 
-  let previous = 0, current = 0, comparable = 0, changedLoad = 0;
-  for (const [exercise, oldWeights] of periods[0]) {
-    const newWeights = periods[1].get(exercise);
-    if (!newWeights) continue;
-    const oldKeys = [...oldWeights.keys()].sort();
-    const newKeys = [...newWeights.keys()].sort();
-    // Un changement de charge remet cet exercice à zéro, sans bloquer
-    // la comparaison des autres exercices restés à charge identique.
-    if (oldKeys.length !== newKeys.length || oldKeys.some((key, i) => key !== newKeys[i])) {
+  let progressionTotal = 0, comparable = 0, changedLoad = 0;
+  for (const [exercise, oldSessions] of periods[0]) {
+    const newSessions = periods[1].get(exercise);
+    if (!newSessions) continue;
+    const signature = session => [...session.loads.entries()]
+      .map(([weight, item]) => weight + ":" + item.sets)
+      .sort().join("|");
+    const oldList = [...oldSessions.values()];
+    const newList = [...newSessions.values()];
+    const oldSignature = signature(oldList[0]);
+    const newSignature = signature(newList[0]);
+    // Charge ou nombre de séries différent = nouveau cycle pour cet exercice
+    // seulement. Les autres exercices comparables restent pris en compte.
+    if (oldSignature !== newSignature ||
+        oldList.some(item => signature(item) !== oldSignature) ||
+        newList.some(item => signature(item) !== newSignature)) {
       changedLoad++;
       continue;
     }
-    previous += [...oldWeights.values()].reduce((sum, item) => sum + item.reps, 0);
-    current += [...newWeights.values()].reduce((sum, item) => sum + item.reps, 0);
+    const oldAverage = oldList.reduce((sum, item) => sum + item.reps, 0) / oldList.length;
+    const newAverage = newList.reduce((sum, item) => sum + item.reps, 0) / newList.length;
+    if (oldAverage <= 0) continue;
+    progressionTotal += (newAverage - oldAverage) / oldAverage * 100;
     comparable++;
   }
   if (!comparable) return { pct: null, status: changedLoad ? "new-cycle" : "pending" };
-  if (previous <= 0) return { pct: null, status: "pending" };
-  return { pct: Math.round((current - previous) / previous * 100), status: "ready", comparable, changedLoad };
+  return {
+    pct: Math.round(progressionTotal / comparable),
+    status: "ready",
+    comparable,
+    changedLoad
+  };
 }
 
 function groupBreakdown(sessions) {
@@ -118,7 +144,7 @@ function build(D, cfg, today, sessions, planned, table) {
   const sum=(arr,key)=>arr.reduce((v,s)=>v+(s[key]||0),0);
   const mins=n=>{n=Math.round(n);return n>=60?Math.floor(n/60)+"h"+String(n%60).padStart(2,"0"):n+"m";};
   const pct=all.length?Math.round(done.length/all.length*100):0;
-  const rep=repProgress(table,cfg,monday,sunday,D);
+  const rep=repProgress(table,cfg,monday,sunday,today,D);
   const averageMinutes=done.length?Math.round(sum(done,"minutes")/done.length):0;
   const breakdown=groupBreakdown(done);
   function txt(p,v,size,c,bold=false){const t=label(p,String(v),size,c,bold);t.lineLimit=1;t.minimumScaleFactor=0.65;return t;}
