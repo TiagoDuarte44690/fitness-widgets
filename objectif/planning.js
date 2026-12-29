@@ -45,14 +45,7 @@ function build(D, cfg, today, sessions, planned) {
   const sum=(arr,key)=>arr.reduce((v,s)=>v+(s[key]||0),0);
   const mins=n=>{n=Math.round(n);return n>=60?Math.floor(n/60)+"h"+String(n%60).padStart(2,"0"):n+"m";};
   const pct=all.length?Math.round(done.length/all.length*100):0;
-  const colors={upper:"#00CFF4",biceps:"#FF489C",core:"#A88AFF",grip:"#FFB629",fingers:"#FFB629",flexibility:"#39DBB0",legs:"#69A6FF",climb:"#B08BFF",pole:"#FF70C6",maximum:"#FFBA45",muscleup:"#00CFF4"};
-  const color=s=>new Color(colors[s.key]||colors[s.activity]||"#9DA8D5");
   function txt(p,v,size,c,bold=false){const t=label(p,String(v),size,c,bold);t.lineLimit=1;t.minimumScaleFactor=0.65;return t;}
-  function bar(p,f,c,h=3){
-    const track=p.addStack();track.size=new Size(0,h);track.backgroundColor=C.track;track.cornerRadius=2;
-    const fill=track.addStack();fill.size=new Size(Math.max(1,Math.min(1,f)*84),h);fill.backgroundColor=c;fill.cornerRadius=2;
-    track.addSpacer();
-  }
   const head=w.addStack();head.centerAlignContent();
   const title=head.addStack();title.layoutVertically();
   txt(title,"Planning semaine",17,C.white,true);
@@ -69,58 +62,58 @@ function build(D, cfg, today, sessions, planned) {
     const date=D.addDays(monday,i), completed=done.filter(s=>s.date===date), upcoming=future.filter(s=>s.date===date);
     return {date,completed,upcoming,minutes:sum([...completed,...upcoming],"minutes"),load:sum([...completed,...upcoming],"load")};
   });
-  const maxLoad=Math.max(1,...days.map(d=>d.load));
   function tile(row,accent){
     const cell=row.addStack();cell.layoutVertically();cell.size=new Size(101,79);
     cell.backgroundColor=C.card;cell.cornerRadius=10;cell.borderWidth=1;cell.borderColor=accent||C.track;
     cell.setPadding(5,6,5,6);return cell;
   }
-  for(let r=0;r<3;r++){
+  // Deux rangées de trois jours, puis dimanche + synthèse large.
+  function dayTile(row,i){
+    const d=days[i], current=d.date===today, cell=tile(row,current?C.pink:null);
+    const top=cell.addStack();top.centerAlignContent();
+    txt(top,DAYS[i],10,current?C.pink:C.muted,true);
+    top.addSpacer();
+    txt(top,d.minutes?mins(d.minutes):"—",10,C.white,true);
+    cell.addSpacer(3);
+    const items=[...d.completed.map(s=>({s,ok:true})),...d.upcoming.map(s=>({s,ok:false}))];
+    if(!items.length)txt(cell,"Repos",10,C.muted);
+    for(const {s,ok} of items.slice(0,3)){
+      const line=cell.addStack();line.centerAlignContent();
+      txt(line,(ok?"✓ ":"")+nameOf(cfg,s),9,ok?C.green:C.white);
+      line.addSpacer();
+      txt(line,mins(s.minutes),8,C.muted);
+    }
+    if(items.length>3)txt(cell,"+"+(items.length-3)+" autres",8,C.muted);
+  }
+  for(let r=0;r<2;r++){
     const row=w.addStack();row.layoutHorizontally();
     for(let c=0;c<3;c++){
       if(c)row.addSpacer(5);
-      const i=r*3+c;
-      if(i<7){
-        const d=days[i], current=d.date===today, cell=tile(row,current?C.pink:null);
-        const top=cell.addStack();top.centerAlignContent();
-        txt(top,DAYS[i].slice(0,3).toUpperCase()+" "+Number(d.date.slice(8)),10,current?C.pink:C.muted,true);
-        top.addSpacer();
-        txt(top,d.minutes?mins(d.minutes):"—",10,C.white,true);
-        cell.addSpacer(3);
-        const items=[...d.completed.map(s=>({s,ok:true})),...d.upcoming.map(s=>({s,ok:false}))];
-        if(!items.length)txt(cell,"Repos",10,C.muted);
-        for(const {s,ok} of items.slice(0,3)){
-          const line=cell.addStack();line.centerAlignContent();
-          const dot=line.addStack();dot.size=new Size(5,5);dot.cornerRadius=3;dot.backgroundColor=color(s);
-          line.addSpacer(3);
-          txt(line,(ok?"✓ ":"")+nameOf(cfg,s),9,ok?C.green:C.white,true);
-          line.addSpacer();
-          txt(line,mins(s.minutes),8,C.muted);
-          line.addSpacer();
-        }
-        if(items.length>3)txt(cell,"+"+(items.length-3)+" autres",8,C.muted);
-        cell.addSpacer();
-        bar(cell,d.load/maxLoad,current?C.pink:(d.completed.length&&!d.upcoming.length?C.green:new Color("#A88AFF")));
-      }else if(i===7){
-        const cell=tile(row);
-        txt(cell,"TEMPS SEMAINE",8,C.muted,true);
-        cell.addSpacer(3);
-        txt(cell,mins(sum(all,"minutes")),18,new Color("#00CFF4"),true);
-        txt(cell,mins(sum(done,"minutes"))+" fait",10,C.green,true);
-        txt(cell,mins(sum(future,"minutes"))+" restant",9,C.muted);
-        cell.addSpacer();
-      }else{
-        const cell=tile(row);
-        txt(cell,"CHARGE",8,C.muted,true);
-        cell.addSpacer(3);
-        txt(cell,Math.round(sum(all,"load"))+" u",18,C.pink,true);
-        txt(cell,Math.round(sum(done,"load"))+" u réalisées",9,C.green);
-        txt(cell,days.filter(d=>!d.minutes).length+" j repos",9,C.muted);
-        cell.addSpacer();
-      }
+      dayTile(row,r*3+c);
     }
-    if(r<2)w.addSpacer(5);
+    w.addSpacer(5);
   }
+  const last=w.addStack();last.layoutHorizontally();
+  dayTile(last,6);
+  last.addSpacer(5);
+  const summary=last.addStack();summary.layoutVertically();
+  summary.size=new Size(207,79);
+  summary.backgroundColor=C.card;summary.cornerRadius=10;
+  summary.borderWidth=1;summary.borderColor=C.track;
+  summary.setPadding(6,9,6,9);
+  const summaryHead=summary.addStack();summaryHead.centerAlignContent();
+  txt(summaryHead,"TEMPS D’ENTRAÎNEMENT",8,C.muted,true);
+  summaryHead.addSpacer();
+  txt(summaryHead,mins(sum(all,"minutes")),18,C.white,true);
+  summary.addSpacer(3);
+  const summaryDetails=summary.addStack();summaryDetails.centerAlignContent();
+  txt(summaryDetails,"Réalisé",9,C.muted);
+  summaryDetails.addSpacer(4);
+  txt(summaryDetails,mins(sum(done,"minutes")),10,C.green,true);
+  summaryDetails.addSpacer(10);
+  txt(summaryDetails,"À venir",9,C.muted);
+  summaryDetails.addSpacer(4);
+  txt(summaryDetails,mins(sum(future,"minutes")),10,C.white,true);
   w.addSpacer(5);
   const foot=w.addStack();foot.centerAlignContent();
   const busiest=days.reduce((a,b)=>a.load>b.load?a:b);
