@@ -93,7 +93,9 @@ function build(D, cfg, today, sessions, planned) {
           const line=cell.addStack();line.centerAlignContent();
           const dot=line.addStack();dot.size=new Size(5,5);dot.cornerRadius=3;dot.backgroundColor=color(s);
           line.addSpacer(3);
-          txt(line,(ok?"✓ ":"")+nameOf(cfg,s),10,ok?C.green:C.white,true);
+          txt(line,(ok?"✓ ":"")+nameOf(cfg,s),9,ok?C.green:C.white,true);
+          line.addSpacer();
+          txt(line,mins(s.minutes),8,C.muted);
           line.addSpacer();
         }
         if(items.length>3)txt(cell,"+"+(items.length-3)+" autres",8,C.muted);
