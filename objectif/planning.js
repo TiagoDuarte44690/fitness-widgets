@@ -84,7 +84,8 @@ function repProgress(table, cfg, monday, sunday, D) {
     current += [...newWeights.values()].reduce((sum, item) => sum + item.reps, 0);
     comparable++;
   }
-  if (!comparable || previous <= 0) return { pct: null, status: changedLoad ? "new-cycle" : "pending" };
+  if (changedLoad) return { pct: null, status: "new-cycle" };
+  if (!comparable || previous <= 0) return { pct: null, status: "pending" };
   return { pct: Math.round((current - previous) / previous * 100), status: "ready", comparable };
 }
 
@@ -166,7 +167,7 @@ function build(D, cfg, today, sessions, planned, table) {
   const last=w.addStack();last.layoutHorizontally();
   dayTile(last,6);
   last.addSpacer(5);
-  const summary=last.addStack();summary.layoutVertically();summary.topAlignContent();
+  const summary=last.addStack();summary.layoutVertically();summary.topAlignContent();summary.topAlignContent();
   summary.size=new Size(207,82);
   summary.backgroundColor=C.card;summary.cornerRadius=10;
   summary.borderWidth=0.8;summary.borderColor=new Color("#493044");
