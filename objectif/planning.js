@@ -55,7 +55,7 @@ function repProgress(table, cfg, monday, sunday, D) {
     if (!date || date < previousMonday || date > sunday) continue;
     if (iWarmup >= 0 && ["1", "true"].includes(String(row[iWarmup]).toLowerCase())) continue;
     const exercise = String(row[iExercise] || "").trim();
-    if (!exercise || /\\s+x1$/i.test(exercise) || !patterns.some(pattern => pattern.test(exercise))) continue;
+    if (!exercise || /\s+x1$/i.test(exercise) || !patterns.some(pattern => pattern.test(exercise))) continue;
     const reps = Math.max(0, Math.floor(Number(String(row[iReps] || "0").replace(",", ".")) || 0));
     if (!reps) continue;
     const weight = iWeight >= 0 ? (Number(String(row[iWeight] || "0").replace(",", ".")) || 0) : 0;
@@ -157,17 +157,17 @@ function build(D, cfg, today, sessions, planned, table) {
     }
   }
   for(let r=0;r<2;r++){
-    const row=w.addStack();row.layoutHorizontally();
+    const row=w.addStack();row.layoutHorizontally();row.topAlignContent();
     for(let c=0;c<3;c++){
       if(c)row.addSpacer(5);
       dayTile(row,r*3+c);
     }
     w.addSpacer(5);
   }
-  const last=w.addStack();last.layoutHorizontally();
+  const last=w.addStack();last.layoutHorizontally();last.topAlignContent();
   dayTile(last,6);
   last.addSpacer(5);
-  const summary=last.addStack();summary.layoutVertically();summary.topAlignContent();summary.topAlignContent();
+  const summary=last.addStack();summary.layoutVertically();summary.topAlignContent();
   summary.size=new Size(207,82);
   summary.backgroundColor=C.card;summary.cornerRadius=10;
   summary.borderWidth=0.8;summary.borderColor=new Color("#493044");
