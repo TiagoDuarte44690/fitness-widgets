@@ -60,7 +60,7 @@ function build(D, cfg, today, sessions, planned) {
   w.addSpacer(7);
   const days=Array.from({length:7},(_,i)=>{
     const date=D.addDays(monday,i), completed=done.filter(s=>s.date===date), upcoming=future.filter(s=>s.date===date);
-    return {date,completed,upcoming,minutes:sum([...completed,...upcoming],"minutes"),load:sum([...completed,...upcoming],"load")};
+    return {date,completed,upcoming,minutes:sum([...completed,...upcoming],"minutes")};
   });
   function tile(row,accent){
     const cell=row.addStack();cell.layoutVertically();cell.size=new Size(101,79);
@@ -116,8 +116,8 @@ function build(D, cfg, today, sessions, planned) {
   txt(summaryDetails,mins(sum(future,"minutes")),10,C.white,true);
   w.addSpacer(5);
   const foot=w.addStack();foot.centerAlignContent();
-  const busiest=days.reduce((a,b)=>a.load>b.load?a:b);
-  txt(foot,"Pic : "+(busiest.load?DAYS[days.indexOf(busiest)].slice(0,3)+" · "+mins(busiest.minutes):"—"),9,C.muted);
+  const longest=days.reduce((a,b)=>a.minutes>b.minutes?a:b);
+  txt(foot,"Plus longue : "+(longest.minutes?DAYS[days.indexOf(longest)]+" · "+mins(longest.minutes):"—"),9,C.muted);
   foot.addSpacer();
   txt(foot,"≈ durées estimées",8,C.muted);
   return w;
