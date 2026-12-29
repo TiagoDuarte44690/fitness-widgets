@@ -18,6 +18,7 @@
     "haut": "progression/haut.js",
     "biceps": "progression/biceps.js",
     "fingers": "progression/fingers.js",
-    "update": "loader/update.js"
+    "update": "loader/update.js",
+    "planning": "objectif/planning.js"
   }
 }
