@@ -33,7 +33,60 @@ function nameOf(cfg, s) {
   const a = cfg.activities[s.key] || cfg.timed.find(t => t.key === s.key) || {};
   return a.short || a.label || s.key;
 }
-function build(D, cfg, today, sessions, planned) {
+function repProgress(table, cfg, monday, sunday, D) {
+  const previousMonday = D.addDays(monday, -7);
+  const headers = table.headers;
+  const col = name => headers.indexOf(name);
+  const iDate = col("Date"), iExercise = col("Exercise"), iWeight = col("Weight (kg)");
+  const iReps = col("Reps"), iWarmup = col("Is Warmup");
+  if ([iDate, iExercise, iReps].some(i => i < 0)) return null;
+
+  // Ne retenir que les exercices de renforcement explicitement reconnus
+  // par les règles FitNotes ; les tests x1 (max) et activités chronométrées sont exclus.
+  const patterns = Object.values(cfg.activities)
+    .filter(activity => activity.detect && activity.detect.length)
+    .flatMap(activity => [
+      ...activity.detect.flatMap(rule => rule.all.map(req => req.exercise)),
+      ...(activity.bonus || []).map(req => req.exercise)
+    ]);
+  const totals = [new Map(), new Map()];
+  for (const row of table.rows) {
+    const date = row[iDate];
+    if (!date || date < previousMonday || date > sunday) continue;
+    if (iWarmup >= 0 && ["1", "true"].includes(String(row[iWarmup]).toLowerCase())) continue;
+    const exercise = String(row[iExercise] || "").trim();
+    if (!exercise || /\\s+x1$/i.test(exercise) || !patterns.some(pattern => pattern.test(exercise))) continue;
+    const reps = Math.max(0, Math.floor(Number(String(row[iReps] || "0").replace(",", ".")) || 0));
+    if (!reps) continue;
+    const weight = iWeight >= 0 ? (Number(String(row[iWeight] || "0").replace(",", ".")) || 0) : 0;
+    const key = exercise.toLocaleLowerCase("fr") + "|" + weight.toFixed(2);
+    const period = date >= monday ? 1 : 0;
+    totals[period].set(key, (totals[period].get(key) || 0) + reps);
+  }
+  let previous = 0, current = 0, comparable = 0;
+  for (const [key, reps] of totals[0]) {
+    if (!totals[1].has(key)) continue;
+    previous += reps;
+    current += totals[1].get(key);
+    comparable++;
+  }
+  if (!comparable || previous <= 0) return { current, previous, pct: null, comparable };
+  return { current, previous, pct: Math.round((current - previous) / previous * 100), comparable };
+}
+
+function groupBreakdown(sessions) {
+  const totals = new Map();
+  for (const session of sessions) {
+    const group = session.group || "Autres";
+    totals.set(group, (totals.get(group) || 0) + (session.minutes || 0));
+  }
+  const total = [...totals.values()].reduce((a, b) => a + b, 0);
+  return total ? [...totals.entries()]
+    .map(([name, minutes]) => ({ name, pct: Math.round(minutes / total * 100) }))
+    .sort((a, b) => b.pct - a.pct).slice(0, 3) : [];
+}
+
+function build(D, cfg, today, sessions, planned, table) {
   const w = new ListWidget();
   w.backgroundColor = C.bg;
   w.setPadding(12,14,12,14);
@@ -45,6 +98,9 @@ function build(D, cfg, today, sessions, planned) {
   const sum=(arr,key)=>arr.reduce((v,s)=>v+(s[key]||0),0);
   const mins=n=>{n=Math.round(n);return n>=60?Math.floor(n/60)+"h"+String(n%60).padStart(2,"0"):n+"m";};
   const pct=all.length?Math.round(done.length/all.length*100):0;
+  const rep=repProgress(table,cfg,monday,sunday,D);
+  const averageMinutes=done.length?Math.round(sum(done,"minutes")/done.length):0;
+  const breakdown=groupBreakdown(done);
   function txt(p,v,size,c,bold=false){const t=label(p,String(v),size,c,bold);t.lineLimit=1;t.minimumScaleFactor=0.65;return t;}
   const head=w.addStack();head.centerAlignContent();
   const title=head.addStack();title.layoutVertically();
@@ -107,21 +163,29 @@ function build(D, cfg, today, sessions, planned) {
   const completedMinutes=days.reduce((v,d)=>v+sum(d.completed,"minutes"),0);
   const upcomingMinutes=days.reduce((v,d)=>v+sum(d.upcoming,"minutes"),0);
   txt(summaryHead,mins(completedMinutes+upcomingMinutes),14,C.white,true);
-  summary.addSpacer(6);
+  summary.addSpacer(3);
   const realizedRow=summary.addStack();realizedRow.centerAlignContent();
-  txt(realizedRow,"Réalisé",9,C.muted);
+  txt(realizedRow,"Fait "+mins(completedMinutes),8,C.green,true);
   realizedRow.addSpacer();
-  txt(realizedRow,mins(completedMinutes),10,C.green,true);
-  summary.addSpacer(4);
-  const upcomingRow=summary.addStack();upcomingRow.centerAlignContent();
-  txt(upcomingRow,"À venir",9,C.muted);
-  upcomingRow.addSpacer();
-  txt(upcomingRow,mins(upcomingMinutes),10,C.white,true);
+  txt(realizedRow,"À venir "+mins(upcomingMinutes),8,C.white);
+  summary.addSpacer(3);
+  const sessionRow=summary.addStack();sessionRow.centerAlignContent();
+  txt(sessionRow,done.length+" séances",9,C.white,true);
+  sessionRow.addSpacer();
+  txt(sessionRow,"Moy. "+(averageMinutes?mins(averageMinutes):"—"),9,C.white,true);
+  summary.addSpacer(3);
+  const progressRow=summary.addStack();progressRow.centerAlignContent();
+  txt(progressRow,"Répétitions à charge identique",8,C.muted);
+  progressRow.addSpacer();
+  const progressLabel=!rep||rep.pct===null?"—":(rep.pct>0?"+":"")+rep.pct+" %";
+  const progressColor=rep&&rep.pct!==null?(rep.pct>0?C.green:rep.pct<0?C.pink:C.white):C.muted;
+  txt(progressRow,progressLabel,10,progressColor,true);
   w.addSpacer(5);
   const foot=w.addStack();foot.centerAlignContent();
   const longest=days.reduce((a,b)=>a.minutes>b.minutes?a:b);
   const activeDays=days.filter(d=>d.completed.length>0).length;
-  txt(foot,"Jours actifs : "+activeDays+"/7  ·  Plus longue : "+(longest.minutes?DAYS[days.indexOf(longest)]+" · "+mins(longest.minutes):"—"),9,C.muted);
+  const groupLabel=breakdown.length?breakdown.map(g=>g.name+" "+g.pct+"%").join(" · "):"Pas de répartition";
+  txt(foot,"Groupes : "+groupLabel,8,C.muted);
   foot.addSpacer();
   txt(foot,"≈ durées estimées",8,C.muted);
   return w;
@@ -136,7 +200,7 @@ async function main() {
   const today = D.isoOf(new Date());
   const table = await data.load(source.bookmark);
   const {sessions,planned} = H(D).build(table,cfg,today);
-  const w = build(D,cfg,today,sessions,planned);
+  const w = build(D,cfg,today,sessions,planned,table);
   w.refreshAfterDate = new Date(Date.now()+30*60000);
   if (config.runsInWidget) Script.setWidget(w); else await w.presentLarge();
 }
