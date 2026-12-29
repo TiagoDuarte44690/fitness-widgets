@@ -39,17 +39,17 @@ function repProgress(table, cfg, monday, sunday, D) {
   const col = name => headers.indexOf(name);
   const iDate = col("Date"), iExercise = col("Exercise"), iWeight = col("Weight (kg)");
   const iReps = col("Reps"), iWarmup = col("Is Warmup");
-  if ([iDate, iExercise, iReps].some(i => i < 0)) return null;
+  if ([iDate, iExercise, iReps].some(i => i < 0)) return { pct: null, status: "pending" };
 
-  // Ne retenir que les exercices de renforcement explicitement reconnus
-  // par les règles FitNotes ; les tests x1 (max) et activités chronométrées sont exclus.
-  const patterns = Object.values(cfg.activities)
-    .filter(activity => activity.detect && activity.detect.length)
-    .flatMap(activity => [
-      ...activity.detect.flatMap(rule => rule.all.map(req => req.exercise)),
-      ...(activity.bonus || []).map(req => req.exercise)
-    ]);
-  const totals = [new Map(), new Map()];
+  // Seuls les exercices de renforcement quantifiables sont comparés.
+  // Les tests de maximum (x1) et les activités chronométrées sont exclus.
+  const activities = Object.entries(cfg.activities)
+    .filter(([key, activity]) => key !== "maximum" && activity.repLoad > 0 && activity.detect && activity.detect.length);
+  const patterns = activities.flatMap(([, activity]) => [
+    ...activity.detect.flatMap(rule => rule.all.map(req => req.exercise)),
+    ...(activity.bonus || []).map(req => req.exercise)
+  ]);
+  const periods = [new Map(), new Map()];
   for (const row of table.rows) {
     const date = row[iDate];
     if (!date || date < previousMonday || date > sunday) continue;
@@ -59,19 +59,33 @@ function repProgress(table, cfg, monday, sunday, D) {
     const reps = Math.max(0, Math.floor(Number(String(row[iReps] || "0").replace(",", ".")) || 0));
     if (!reps) continue;
     const weight = iWeight >= 0 ? (Number(String(row[iWeight] || "0").replace(",", ".")) || 0) : 0;
-    const key = exercise.toLocaleLowerCase("fr") + "|" + weight.toFixed(2);
     const period = date >= monday ? 1 : 0;
-    totals[period].set(key, (totals[period].get(key) || 0) + reps);
+    const name = exercise.toLocaleLowerCase("fr");
+    if (!periods[period].has(name)) periods[period].set(name, new Map());
+    const weights = periods[period].get(name);
+    const key = weight.toFixed(2);
+    const current = weights.get(key) || { reps: 0, sets: 0 };
+    current.reps += reps;
+    current.sets++;
+    weights.set(key, current);
   }
-  let previous = 0, current = 0, comparable = 0;
-  for (const [key, reps] of totals[0]) {
-    if (!totals[1].has(key)) continue;
-    previous += reps;
-    current += totals[1].get(key);
+
+  let previous = 0, current = 0, comparable = 0, changedLoad = false;
+  for (const [exercise, oldWeights] of periods[0]) {
+    const newWeights = periods[1].get(exercise);
+    if (!newWeights) continue;
+    const oldKeys = [...oldWeights.keys()].sort();
+    const newKeys = [...newWeights.keys()].sort();
+    if (oldKeys.length !== newKeys.length || oldKeys.some((key, i) => key !== newKeys[i])) {
+      changedLoad = true;
+      continue;
+    }
+    previous += [...oldWeights.values()].reduce((sum, item) => sum + item.reps, 0);
+    current += [...newWeights.values()].reduce((sum, item) => sum + item.reps, 0);
     comparable++;
   }
-  if (!comparable || previous <= 0) return { current, previous, pct: null, comparable };
-  return { current, previous, pct: Math.round((current - previous) / previous * 100), comparable };
+  if (!comparable || previous <= 0) return { pct: null, status: changedLoad ? "new-cycle" : "pending" };
+  return { pct: Math.round((current - previous) / previous * 100), status: "ready", comparable };
 }
 
 function groupBreakdown(sessions) {
@@ -119,7 +133,7 @@ function build(D, cfg, today, sessions, planned, table) {
     return {date,completed,upcoming,minutes:sum([...completed,...upcoming],"minutes")};
   });
   function tile(row,accent){
-    const cell=row.addStack();cell.layoutVertically();cell.size=new Size(101,82);
+    const cell=row.addStack();cell.layoutVertically();cell.topAlignContent();cell.size=new Size(101,82);
     cell.backgroundColor=C.card;cell.cornerRadius=10;cell.borderWidth=accent?1.4:0.8;
     cell.borderColor=accent||new Color("#493044");
     cell.setPadding(5,6,5,6);return cell;
@@ -127,7 +141,7 @@ function build(D, cfg, today, sessions, planned, table) {
   // Deux rangées de trois jours, puis dimanche + synthèse large.
   function dayTile(row,i){
     const d=days[i], current=d.date===today, cell=tile(row,current?C.pink:null);
-    const top=cell.addStack();top.centerAlignContent();
+    const top=cell.addStack();top.topAlignContent();
     txt(top,DAYS[i],11,current?C.pink:C.white,true);
     top.addSpacer();
     txt(top,d.minutes?mins(d.minutes):"—",11,C.white,true);
@@ -135,7 +149,7 @@ function build(D, cfg, today, sessions, planned, table) {
     const items=[...d.completed.map(s=>({s,ok:true})),...d.upcoming.map(s=>({s,ok:false}))];
     if(!items.length)txt(cell,"Repos",9,C.muted);
     for(const {s,ok} of items.slice(0,4)){
-      const line=cell.addStack();line.centerAlignContent();
+      const line=cell.addStack();line.topAlignContent();
       txt(line,(ok?"✓ ":"")+nameOf(cfg,s),9,ok?C.green:C.white);
       line.addSpacer();
       txt(line,mins(s.minutes),8,C.muted);
@@ -152,7 +166,7 @@ function build(D, cfg, today, sessions, planned, table) {
   const last=w.addStack();last.layoutHorizontally();
   dayTile(last,6);
   last.addSpacer(5);
-  const summary=last.addStack();summary.layoutVertically();
+  const summary=last.addStack();summary.layoutVertically();summary.topAlignContent();
   summary.size=new Size(207,82);
   summary.backgroundColor=C.card;summary.cornerRadius=10;
   summary.borderWidth=0.8;summary.borderColor=new Color("#493044");
@@ -175,10 +189,10 @@ function build(D, cfg, today, sessions, planned, table) {
   txt(sessionRow,"Moy. "+(averageMinutes?mins(averageMinutes):"—"),9,C.white,true);
   summary.addSpacer(3);
   const progressRow=summary.addStack();progressRow.centerAlignContent();
-  txt(progressRow,"Répétitions à charge identique",8,C.muted);
+  txt(progressRow,"Progression",9,C.muted,true);
   progressRow.addSpacer();
-  const progressLabel=!rep||rep.pct===null?"—":(rep.pct>0?"+":"")+rep.pct+" %";
-  const progressColor=rep&&rep.pct!==null?(rep.pct>0?C.green:rep.pct<0?C.pink:C.white):C.muted;
+  const progressLabel=!rep||rep.status==="pending"?"En attente":rep.status==="new-cycle"?"Nouveau cycle":(rep.pct>0?"+":"")+rep.pct+" %";
+  const progressColor=rep&&rep.status==="ready"?(rep.pct>0?C.green:rep.pct<0?C.pink:C.white):C.muted;
   txt(progressRow,progressLabel,10,progressColor,true);
   w.addSpacer(5);
   const foot=w.addStack();foot.centerAlignContent();
