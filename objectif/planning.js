@@ -63,7 +63,7 @@ function build(D, cfg, today, sessions, planned) {
     return {date,completed,upcoming,minutes:sum([...completed,...upcoming],"minutes")};
   });
   function tile(row,accent){
-    const cell=row.addStack();cell.layoutVertically();cell.size=new Size(101,90);
+    const cell=row.addStack();cell.layoutVertically();cell.size=new Size(101,82);
     cell.backgroundColor=C.card;cell.cornerRadius=10;cell.borderWidth=accent?1.4:0.8;
     cell.borderColor=accent||new Color("#493044");
     cell.setPadding(5,6,5,6);return cell;
@@ -97,7 +97,7 @@ function build(D, cfg, today, sessions, planned) {
   dayTile(last,6);
   last.addSpacer(5);
   const summary=last.addStack();summary.layoutVertically();
-  summary.size=new Size(207,90);
+  summary.size=new Size(207,82);
   summary.backgroundColor=C.card;summary.cornerRadius=10;
   summary.borderWidth=0.8;summary.borderColor=new Color("#493044");
   summary.setPadding(7,9,7,9);
