@@ -51,34 +51,60 @@ function build(D, cfg, today, sessions, planned) {
   count.backgroundColor = C.card; count.cornerRadius = 5; count.setPadding(3,6,3,6);
   label(count,done.length+" faite"+(done.length>1?"s":""),9,C.green,true);
   w.addSpacer(7);
-  for (let i=0;i<7;i++) {
-    const date = D.addDays(monday,i);
-    const isToday = date === today;
-    const completed = done.filter(s => s.date === date);
-    const future = planned.filter(s => s.date === date && s.minutes > 0);
+  const allPlanned = planned.filter(s => s.date >= monday && s.date <= sunday && s.minutes > 0);
+  const gap = 5, width = 100, height = 76;
+  function tile(row, accent, bg) {
+    const cell = row.addStack();
+    cell.layoutVertically();
+    cell.size = new Size(width,height);
+    cell.backgroundColor = bg || C.card;
+    cell.cornerRadius = 9;
+    cell.borderWidth = 1;
+    cell.borderColor = accent || C.track;
+    cell.setPadding(6,7,6,7);
+    return cell;
+  }
+  for (let r=0;r<3;r++) {
     const row = w.addStack();
-    row.centerAlignContent();
-    row.backgroundColor = C.card;
-    row.cornerRadius = 6;
-    row.borderWidth = 1;
-    row.borderColor = isToday ? C.pink : C.track;
-    row.setPadding(4,8,4,8);
-    const day = row.addStack();
-    day.size = new Size(66,0);
-    label(day,DAYS[i]+" "+Number(date.slice(8)),10,isToday?C.pink:C.muted,true);
-    row.addSpacer(4);
-    const content = row.addStack();
-    content.layoutVertically();
-    const items = [...completed.map(s=>({s,done:true})),...future.map(s=>({s,done:false}))];
-    if (!items.length) label(content,"Repos",10,C.muted);
-    else {
-      const t = label(content,items.map(x=>nameOf(cfg,x.s)).join(" · "),10,
-        completed.length && !future.length ? C.green : C.white,true);
-      t.lineLimit = 2;
+    row.layoutHorizontally();
+    for (let c=0;c<3;c++) {
+      if (c) row.addSpacer(gap);
+      const i=r*3+c;
+      if (i<7) {
+        const date=D.addDays(monday,i), isToday=date===today;
+        const cell=tile(row,isToday?C.pink:C.track);
+        const heading=label(cell,DAYS[i].slice(0,3).toUpperCase()+" "+Number(date.slice(8)),10,isToday?C.pink:C.muted,true);
+        cell.addSpacer(4);
+        const completed=done.filter(s=>s.date===date);
+        const future=allPlanned.filter(s=>s.date===date);
+        if (!completed.length && !future.length) {
+          label(cell,"—",11,C.muted);
+        } else {
+          for (const [items,finished] of [[completed,true],[future,false]]) {
+            for (const item of items) {
+              const t=label(cell,(finished?"✓ ":"")+nameOf(cfg,item),10,finished?C.green:C.white,true);
+              t.lineLimit=2; t.minimumScaleFactor=0.65;
+            }
+          }
+        }
+        cell.addSpacer();
+      } else if (i===7) {
+        const cell=tile(row,C.track);
+        label(cell,"RÉALISÉES",8,C.muted,true);
+        cell.addSpacer(4);
+        label(cell,String(done.length),20,C.green,true);
+        label(cell,"séance"+(done.length>1?"s":""),9,C.muted);
+        cell.addSpacer();
+      } else {
+        const cell=tile(row,C.track);
+        label(cell,"À VENIR",8,C.muted,true);
+        cell.addSpacer(4);
+        label(cell,String(allPlanned.length),20,C.pink,true);
+        label(cell,"séance"+(allPlanned.length>1?"s":""),9,C.muted);
+        cell.addSpacer();
+      }
     }
-    row.addSpacer();
-    if (completed.length && !future.length) label(row,"✓",11,C.green,true);
-    if (i<6) w.addSpacer(3);
+    if (r<2) w.addSpacer(gap);
   }
   return w;
 }
