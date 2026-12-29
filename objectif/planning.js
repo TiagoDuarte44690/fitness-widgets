@@ -63,27 +63,27 @@ function build(D, cfg, today, sessions, planned) {
     return {date,completed,upcoming,minutes:sum([...completed,...upcoming],"minutes")};
   });
   function tile(row,accent){
-    const cell=row.addStack();cell.layoutVertically();cell.size=new Size(101,79);
-    cell.backgroundColor=C.card;cell.cornerRadius=10;cell.borderWidth=1;cell.borderColor=accent||C.track;
+    const cell=row.addStack();cell.layoutVertically();cell.size=new Size(101,90);
+    cell.backgroundColor=C.card;cell.cornerRadius=10;cell.borderWidth=accent?1.4:0.8;
+    cell.borderColor=accent||new Color("#493044");
     cell.setPadding(5,6,5,6);return cell;
   }
   // Deux rangées de trois jours, puis dimanche + synthèse large.
   function dayTile(row,i){
     const d=days[i], current=d.date===today, cell=tile(row,current?C.pink:null);
     const top=cell.addStack();top.centerAlignContent();
-    txt(top,DAYS[i],10,current?C.pink:C.muted,true);
+    txt(top,DAYS[i],11,current?C.pink:C.white,true);
     top.addSpacer();
-    txt(top,d.minutes?mins(d.minutes):"—",10,C.white,true);
-    cell.addSpacer(3);
+    txt(top,d.minutes?mins(d.minutes):"—",11,C.white,true);
+    cell.addSpacer(7);
     const items=[...d.completed.map(s=>({s,ok:true})),...d.upcoming.map(s=>({s,ok:false}))];
-    if(!items.length)txt(cell,"Repos",10,C.muted);
-    for(const {s,ok} of items.slice(0,3)){
+    if(!items.length)txt(cell,"Repos",9,C.muted);
+    for(const {s,ok} of items.slice(0,4)){
       const line=cell.addStack();line.centerAlignContent();
       txt(line,(ok?"✓ ":"")+nameOf(cfg,s),9,ok?C.green:C.white);
       line.addSpacer();
       txt(line,mins(s.minutes),8,C.muted);
     }
-    if(items.length>3)txt(cell,"+"+(items.length-3)+" autres",8,C.muted);
   }
   for(let r=0;r<2;r++){
     const row=w.addStack();row.layoutHorizontally();
@@ -97,27 +97,31 @@ function build(D, cfg, today, sessions, planned) {
   dayTile(last,6);
   last.addSpacer(5);
   const summary=last.addStack();summary.layoutVertically();
-  summary.size=new Size(207,79);
+  summary.size=new Size(207,90);
   summary.backgroundColor=C.card;summary.cornerRadius=10;
-  summary.borderWidth=1;summary.borderColor=C.track;
-  summary.setPadding(6,9,6,9);
+  summary.borderWidth=0.8;summary.borderColor=new Color("#493044");
+  summary.setPadding(7,9,7,9);
   const summaryHead=summary.addStack();summaryHead.centerAlignContent();
   txt(summaryHead,"TEMPS D’ENTRAÎNEMENT",8,C.muted,true);
   summaryHead.addSpacer();
-  txt(summaryHead,mins(sum(all,"minutes")),18,C.white,true);
-  summary.addSpacer(3);
-  const summaryDetails=summary.addStack();summaryDetails.centerAlignContent();
-  txt(summaryDetails,"Réalisé",9,C.muted);
-  summaryDetails.addSpacer(4);
-  txt(summaryDetails,mins(sum(done,"minutes")),10,C.green,true);
-  summaryDetails.addSpacer(10);
-  txt(summaryDetails,"À venir",9,C.muted);
-  summaryDetails.addSpacer(4);
-  txt(summaryDetails,mins(sum(future,"minutes")),10,C.white,true);
+  const completedMinutes=days.reduce((v,d)=>v+sum(d.completed,"minutes"),0);
+  const upcomingMinutes=days.reduce((v,d)=>v+sum(d.upcoming,"minutes"),0);
+  txt(summaryHead,mins(completedMinutes+upcomingMinutes),14,C.white,true);
+  summary.addSpacer(6);
+  const realizedRow=summary.addStack();realizedRow.centerAlignContent();
+  txt(realizedRow,"Réalisé",9,C.muted);
+  realizedRow.addSpacer();
+  txt(realizedRow,mins(completedMinutes),10,C.green,true);
+  summary.addSpacer(4);
+  const upcomingRow=summary.addStack();upcomingRow.centerAlignContent();
+  txt(upcomingRow,"À venir",9,C.muted);
+  upcomingRow.addSpacer();
+  txt(upcomingRow,mins(upcomingMinutes),10,C.white,true);
   w.addSpacer(5);
   const foot=w.addStack();foot.centerAlignContent();
   const longest=days.reduce((a,b)=>a.minutes>b.minutes?a:b);
-  txt(foot,"Plus longue : "+(longest.minutes?DAYS[days.indexOf(longest)]+" · "+mins(longest.minutes):"—"),9,C.muted);
+  const activeDays=days.filter(d=>d.completed.length>0).length;
+  txt(foot,"Jours actifs : "+activeDays+"/7  ·  Plus longue : "+(longest.minutes?DAYS[days.indexOf(longest)]+" · "+mins(longest.minutes):"—"),9,C.muted);
   foot.addSpacer();
   txt(foot,"≈ durées estimées",8,C.muted);
   return w;
