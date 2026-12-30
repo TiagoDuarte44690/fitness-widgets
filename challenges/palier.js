@@ -79,6 +79,8 @@ async function getData() {
   if ([col.date, col.exercise, col.weight, col.reps].some(i => i < 0)) {
     throw new Error("Colonnes manquantes : Date, Exercise, Weight (kg), Reps.");
   }
+  const now = new Date();
+  const today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
   const sets = settings.sets || 4;
   const exercises = settings.exercises.map(ex => {
     const re = new RegExp(ex.exercise, "i");
@@ -87,9 +89,9 @@ async function getData() {
       if (!re.test(String(row[col.exercise] || "").trim())) continue;
       if (col.warmup >= 0 && ["1", "true"].includes(String(row[col.warmup]).toLowerCase())) continue;
       const date = String(row[col.date] || "").trim();
-      const reps = Math.floor(Number(String(row[col.reps]).replace(",", ".")));
+      const reps = Math.floor(Number(String(row[col.reps]).replace(",", "."));
       const weight = Number(String(row[col.weight]).replace(",", ".")) || 0;
-      if (/^\d{4}-\d{2}-\d{2}$/.test(date) && reps > 0) all.push({ date, reps, weight });
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today && reps > 0) all.push({ date, reps, weight });
     }
     if (!all.length) return { ex, empty: true };
     const last = all.reduce((a, b) => (b.date > a ? b.date : a), "");
