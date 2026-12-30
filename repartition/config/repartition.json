@@ -1,0 +1,12 @@
+{
+  "_aide": "Répartition des séries de la dernière semaine. Clé = catégorie FitNotes ; name = libellé affiché ; color = couleur (chest, back, biceps, triceps, legs, climb). Plusieurs catégories avec le même name sont regroupées.",
+  "categories": {
+    "Chest":         { "name": "chest",     "color": "chest" },
+    "Back":          { "name": "back",      "color": "back" },
+    "Biceps":        { "name": "Biceps",   "color": "biceps" },
+    "Triceps":       { "name": "Triceps",  "color": "triceps" },
+    "Legs":          { "name": "legs",   "color": "legs" },
+    "Climb Indoor":  { "name": "climb", "color": "climb" },
+    "Climb Outdoor": { "name": "climb", "color": "climb" }
+  }
+}

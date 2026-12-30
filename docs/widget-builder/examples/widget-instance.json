@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "id": "widget_pullup_progress",
+  "name": "Progression tractions",
+  "template": {
+    "id": "line",
+    "version": 1
+  },
+  "query": {
+    "source": "records",
+    "grain": "record",
+    "dimensions": [
+      {
+        "field": "record.date",
+        "role": "x",
+        "bucket": "week"
+      }
+    ],
+    "metrics": [
+      {
+        "id": "max_external_load",
+        "field": "record.weight",
+        "aggregation": "max",
+        "label": "Charge maximale",
+        "unit": "kg"
+      }
+    ],
+    "filters": {
+      "operator": "and",
+      "conditions": [
+        {
+          "field": "record.exercise",
+          "operator": "contains",
+          "value": "Pull-up"
+        },
+        {
+          "field": "record.isWarmup",
+          "operator": "isFalse"
+        }
+      ]
+    },
+    "time": {
+      "period": "last_12_months",
+      "timezone": "Europe/Paris"
+    },
+    "sort": {
+      "field": "record.date",
+      "direction": "asc"
+    }
+  },
+  "display": {
+    "title": "Progression tractions",
+    "subtitle": "Charge externe maximale par semaine",
+    "numberFormat": "decimal",
+    "decimals": 1,
+    "showLegend": false
+  },
+  "createdAt": "2026-12-25T00:00:00.000Z",
+  "updatedAt": "2026-12-25T00:00:00.000Z"
+}
