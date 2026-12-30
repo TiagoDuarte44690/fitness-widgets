@@ -115,12 +115,6 @@ function drawProgress(values, weekLabels) {
   return ctx.getImage();
 }
 function valueIsNumber(v) { return v !== null && v !== undefined && Number.isFinite(Number(v)); }
-function weekNumber(index) {
-  const d = new Date();
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * (7 - index));
-  const onejan = new Date(d.getFullYear(), 0, 1);
-  return Math.ceil((((d - onejan) / 86400000) + onejan.getDay() + 1) / 7);
-}
 
 function buildWidget(values) {
   const w = new ListWidget();
