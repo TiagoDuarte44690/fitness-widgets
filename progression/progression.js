@@ -30,10 +30,10 @@ const C = {
   card: new Color("#161124")
 };
 
-const W = 126;
+const W = 218;
 const H = 47; // environ la moitié du graphique Volume (94 pt)
 
-function drawProgress(values) {
+function drawProgress(values, weekLabels) {
   const scale = Device.screenScale();
   const ctx = new DrawContext();
   ctx.size = new Size(W * scale, H * scale);
@@ -99,14 +99,18 @@ function drawProgress(values) {
     ctx.fillEllipse(new Rect(x(p.index) - r, y(p.value) - r, r * 2, r * 2));
   });
 
-  // Repères de semaines : début, milieu et dernière semaine affichée.
+  // Repères issus des vraies clés hebdomadaires, avec marges pour éviter toute coupe.
   ctx.setFont(Font.semiboldSystemFont(5.5 * scale));
   ctx.setTextColor(C.muted);
   ctx.setTextAlignedCenter();
   const labels = [...new Set([0, Math.floor((values.length - 1) / 2), values.length - 1])];
   labels.forEach(i => {
-    const label = "S" + String(weekNumber(i)).padStart(2, "0");
-    ctx.drawTextInRect(label, new Rect(x(i) - 10 * scale, H * scale - 8 * scale, 20 * scale, 7 * scale));
+    const key = String((weekLabels || [])[i] || "");
+    const match = key.match(/(?:W|S)?(\\d{1,2})$/i);
+    const label = match ? "S" + String(Number(match[1])).padStart(2, "0") : key.slice(-5);
+    const labelW = 22 * scale;
+    const labelX = Math.max(left, Math.min(x(i) - labelW / 2, W * scale - right - labelW));
+    ctx.drawTextInRect(label, new Rect(labelX, H * scale - 8 * scale, labelW, 7 * scale));
   });
   return ctx.getImage();
 }
@@ -158,7 +162,7 @@ function buildWidget(values) {
   }
 
   w.addSpacer(5);
-  const image = w.addImage(drawProgress(values));
+  const image = w.addImage(drawProgress(values, weeks));
   image.imageSize = new Size(W, H);
   w.addSpacer(3);
   const foot = w.addStack();
