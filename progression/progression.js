@@ -106,7 +106,7 @@ function drawProgress(values, weekLabels) {
   const labels = [...new Set([0, Math.floor((values.length - 1) / 2), values.length - 1])];
   labels.forEach(i => {
     const key = String((weekLabels || [])[i] || "");
-    const match = key.match(/(?:W|S)?(\\d{1,2})$/i);
+    const match = key.match(/(?:W|S)?([0-9]{1,2})$/i);
     const label = match ? "S" + String(Number(match[1])).padStart(2, "0") : key.slice(-5);
     const labelW = 22 * scale;
     const labelX = Math.max(left, Math.min(x(i) - labelW / 2, W * scale - right - labelW));
