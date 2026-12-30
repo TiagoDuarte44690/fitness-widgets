@@ -107,21 +107,27 @@ function drawProgress(values, weekLabels) {
     ctx.fillEllipse(new Rect(xOf(p.index) - r, yOf(p.value) - r, r * 2, r * 2));
   });
 
-  // Six repères hebdomadaires répartis sur la période, comme les dates des autres progressions.
-  const count = Math.min(6, values.length);
+  // Six repères hebdomadaires fixes, répartis sur les 20 semaines.
+  // Les clés sont des dates de lundi ISO : on calcule le vrai numéro de semaine ISO.
+  const tickCount = Math.min(6, values.length);
   const labelIndices = [];
-  for (let i = 0; i < count; i++) {
-    const index = count === 1 ? 0 : Math.round(i * (values.length - 1) / (count - 1));
+  for (let i = 0; i < tickCount; i++) {
+    const index = tickCount === 1 ? 0 : Math.round(i * (values.length - 1) / (tickCount - 1));
     if (!labelIndices.includes(index)) labelIndices.push(index);
   }
+  const isoWeek = key => {
+    const d = new Date(String(key) + "T12:00:00");
+    d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
+    const first = new Date(d.getFullYear(), 0, 4);
+    return 1 + Math.round(((d - first) / 86400000 - 3 + ((first.getDay() + 6) % 7)) / 7);
+  };
   ctx.setFont(Font.semiboldSystemFont(6 * s));
   ctx.setTextColor(C.muted);
   ctx.setTextAlignedCenter();
   const boxW = 26 * s;
   labelIndices.forEach(index => {
     const key = String((weekLabels || [])[index] || "");
-    const match = key.match(/(?:W|S)?([0-9]{1,2})$/i);
-    const label = match ? "S" + String(Number(match[1])).padStart(2, "0") : key.slice(-5);
+    const label = key ? "S" + String(isoWeek(key)).padStart(2, "0") : "";
     const x = Math.min(Math.max(xOf(index) - boxW / 2, 0), W * s - boxW);
     ctx.drawTextInRect(label, new Rect(x, H * s - 9 * s, boxW, 9 * s));
   });
@@ -184,7 +190,7 @@ async function main() {
   const table = await dataMod.load(source.bookmark);
   const d = new Date();
   const today = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  const count = 8;
+  const count = 20;
   const series = engine.weeklyProgress(table, cfg, today, count);
   const weeks = Object.keys(series).sort();
   const values = weeks.map(week => series[week]);
