@@ -24,7 +24,8 @@ valeur invalide s'affiche directement dans le widget concerné.
 
 - `muscles` : Muscle Map (grand recommandé, moyen et carré adaptés).
 - `balance` : Training Balance (moyen recommandé, grand et carré adaptés).
-- `volume` : graphique enrichi d’une courbe de progression base 100 (moyen ou grand recommandé).
+- `volume` : graphique de volume hebdomadaire (moyen ou grand recommandé), sans courbe de progression.
+- `progression` : petit graphique indépendant de progression en renforcement, base 100 (format carré).
 
 Les pondérations musculaires de `shared/config/muscles.json` sont des estimations de travail, configurables, et non des mesures biomécaniques validées.
 

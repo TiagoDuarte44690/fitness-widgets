@@ -21,6 +21,7 @@
     "update": "loader/update.js",
     "planning": "objectif/planning.js",
     "muscles": "muscles/muscles.js",
-    "balance": "balance/balance.js"
+    "balance": "balance/balance.js",
+    "progression": "progression/progression.js"
   }
 }
