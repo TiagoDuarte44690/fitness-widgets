@@ -41,74 +41,53 @@ function drawProgress(values, weekLabels) {
   ctx.opaque = false;
   ctx.respectScreenScale = false;
 
-  const points = values.map((value, index) => ({ value: Number(value), index }))
+  // Chaque semaine occupe un emplacement fixe, même sans séance.
+  const valid = values.map((value, index) => ({ value, index }))
     .filter(p => valueIsNumber(p.value));
-  if (!points.length) return ctx.getImage();
+  if (!valid.length) return ctx.getImage();
 
-  // Échelle verticale avec 3 à 4 graduations, comme Progression biceps.
-  const vals = points.map(p => p.value).concat([100]);
-  const span = Math.max(...vals) - Math.min(...vals);
-  const step = [1, 2, 5, 10, 20, 50].find(n => span / n <= 3) || 50;
-  const lo = Math.floor(Math.min(...vals) / step) * step;
-  let hi = Math.ceil(Math.max(...vals) / step) * step;
-  if (hi === lo) hi += step;
+  // On retire la référence 100 : le tracé représente l'écart en %,
+  // mais l'échelle reste volontairement invisible pour privilégier la tendance.
+  const deltas = valid.map(p => Number(p.value) - 100);
+  const low = Math.min(0, ...deltas);
+  const high = Math.max(0, ...deltas);
+  const span = Math.max(high - low, 10);
+  const pad = span * 0.12;
+  const minY = low - pad;
+  const maxY = high + pad;
 
-  const left = 20 * s, right = 6 * s, top = 5 * s, bottom = 12 * s;
+  const left = 2 * s, right = 3 * s, top = 7 * s, bottom = 13 * s;
   const plotW = W * s - left - right;
   const plotH = H * s - top - bottom;
   const xOf = i => left + (values.length <= 1 ? plotW / 2 : i / (values.length - 1) * plotW);
-  const yOf = v => top + plotH - (v - lo) / (hi - lo) * plotH;
+  const yOf = v => top + plotH - (v - minY) / (maxY - minY) * plotH;
 
-  // Grille horizontale et graduations de l'axe vertical.
-  ctx.setFont(Font.semiboldSystemFont(6 * s));
-  ctx.setTextColor(C.muted);
-  ctx.setTextAlignedRight();
-  for (let v = lo; v <= hi; v += step) {
-    const y = yOf(v);
+  // Courbe cyan, avec une interruption réelle lorsqu'une semaine est vide.
+  for (let i = 1; i < valid.length; i++) {
+    const p = valid[i - 1], q = valid[i];
+    if (q.index !== p.index + 1) continue;
     const line = new Path();
-    line.move(new Point(left, y));
-    line.addLine(new Point(left + plotW, y));
+    line.move(new Point(xOf(p.index), yOf(Number(p.value) - 100)));
+    line.addLine(new Point(xOf(q.index), yOf(Number(q.value) - 100)));
     ctx.addPath(line);
-    ctx.setStrokeColor(v === lo ? C.muted : C.border);
-    ctx.setLineWidth(0.6 * s);
-    ctx.strokePath();
-    ctx.drawTextInRect(String(v), new Rect(0, y - 4 * s, left - 4 * s, 8 * s));
-  }
-
-  // Référence 100 : discrète mais identifiable.
-  const base = new Path();
-  base.move(new Point(left, yOf(100)));
-  base.addLine(new Point(left + plotW, yOf(100)));
-  ctx.addPath(base);
-  ctx.setStrokeColor(C.cyan);
-  ctx.setLineWidth(0.8 * s);
-  ctx.strokePath();
-
-  // Courbe : ne relie pas les semaines séparées par une absence de données.
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1], b = points[i];
-    if (b.index !== a.index + 1) continue;
-    const path = new Path();
-    path.move(new Point(xOf(a.index), yOf(a.value)));
-    path.addLine(new Point(xOf(b.index), yOf(b.value)));
-    ctx.addPath(path);
     ctx.setStrokeColor(C.cyan);
-    ctx.setLineWidth(2.2 * s);
+    ctx.setLineWidth(2.4 * s);
     ctx.strokePath();
   }
-  points.forEach((p, i) => {
-    const last = i === points.length - 1;
-    const r = (last ? 2.4 : 1.8) * s;
+
+  valid.forEach((p, i) => {
+    const last = i === valid.length - 1;
+    const r = (last ? 2.8 : 1.7) * s;
+    const x = xOf(p.index), y = yOf(Number(p.value) - 100);
     if (last) {
       ctx.setFillColor(C.bg);
-      ctx.fillEllipse(new Rect(xOf(p.index) - r - s, yOf(p.value) - r - s, (r + s) * 2, (r + s) * 2));
+      ctx.fillEllipse(new Rect(x - r - s, y - r - s, (r + s) * 2, (r + s) * 2));
     }
     ctx.setFillColor(C.cyan);
-    ctx.fillEllipse(new Rect(xOf(p.index) - r, yOf(p.value) - r, r * 2, r * 2));
+    ctx.fillEllipse(new Rect(x - r, y - r, r * 2, r * 2));
   });
 
-  // Six repères hebdomadaires fixes, répartis sur les 20 semaines.
-  // Les clés sont des dates de lundi ISO : on calcule le vrai numéro de semaine ISO.
+  // Repères hebdomadaires : mêmes espacements réguliers que le graphique Volume.
   const tickCount = Math.min(6, values.length);
   const labelIndices = [];
   for (let i = 0; i < tickCount; i++) {
@@ -116,10 +95,10 @@ function drawProgress(values, weekLabels) {
     if (!labelIndices.includes(index)) labelIndices.push(index);
   }
   const isoWeek = key => {
-    const d = new Date(String(key) + "T12:00:00");
-    d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
-    const first = new Date(d.getFullYear(), 0, 4);
-    return 1 + Math.round(((d - first) / 86400000 - 3 + ((first.getDay() + 6) % 7)) / 7);
+    const date = new Date(String(key) + "T12:00:00");
+    date.setDate(date.getDate() + 3 - ((date.getDay() + 6) % 7));
+    const first = new Date(date.getFullYear(), 0, 4);
+    return 1 + Math.round(((date - first) / 86400000 - 3 + ((first.getDay() + 6) % 7)) / 7);
   };
   ctx.setFont(Font.semiboldSystemFont(6 * s));
   ctx.setTextColor(C.muted);
@@ -127,7 +106,8 @@ function drawProgress(values, weekLabels) {
   const boxW = 26 * s;
   labelIndices.forEach(index => {
     const key = String((weekLabels || [])[index] || "");
-    const label = key ? "S" + String(isoWeek(key)).padStart(2, "0") : "";
+    if (!key) return;
+    const label = "S" + String(isoWeek(key)).padStart(2, "0");
     const x = Math.min(Math.max(xOf(index) - boxW / 2, 0), W * s - boxW);
     ctx.drawTextInRect(label, new Rect(x, H * s - 9 * s, boxW, 9 * s));
   });
@@ -144,35 +124,54 @@ function buildWidget(values, weekLabels) {
   body.layoutVertically();
   body.setAction("", { id: "noop" });
 
-  const valid = values.filter(valueIsNumber);
-  const latest = valid.length ? Number(valid[valid.length - 1]) : null;
-  const delta = latest !== null ? latest - 100 : null;
-
-  // Même placement du titre et de la légende que Progression biceps.
-  const title = body.addText("Progression");
-  title.font = Font.boldSystemFont(14);
-  title.textColor = C.white;
-  body.addSpacer(2);
-
-  const legend = body.addStack();
-  legend.centerAlignContent();
-  const dot = legend.addStack();
-  dot.size = new Size(6, 6);
-  dot.cornerRadius = 3;
-  dot.backgroundColor = C.cyan;
-  legend.addSpacer(3);
-  const label = legend.addText("RENFORCEMENT · BASE 100");
-  label.font = Font.semiboldSystemFont(9);
-  label.textColor = C.cyan;
-  legend.addSpacer();
-  if (latest !== null) {
-    const score = legend.addText(Math.round(latest) + " · " + (delta >= 0 ? "+" : "") + Math.round(delta) + " pts");
-    score.font = Font.semiboldSystemFont(9);
-    score.textColor = delta >= 0 ? C.green : C.orange;
-    score.rightAlignText();
+  // Comparaison de deux fenêtres de trois semaines renseignées.
+  // Le pourcentage exprime la variation récente de l'indice de répétitions,
+  // pas une variation de force ni la progression cumulée depuis le début.
+  const recent = values.filter(valueIsNumber).slice(-3).map(Number);
+  const previous = values.filter(valueIsNumber).slice(-6, -3).map(Number);
+  let trend = null;
+  if (recent.length === 3 && previous.length === 3) {
+    const avgRecent = recent.reduce((sum, value) => sum + value, 0) / 3;
+    const avgPrevious = previous.reduce((sum, value) => sum + value, 0) / 3;
+    if (avgPrevious > 0) trend = (avgRecent / avgPrevious - 1) * 100;
   }
 
-  body.addSpacer(8);
+  const header = body.addStack();
+  header.centerAlignContent();
+  const titleCol = header.addStack();
+  titleCol.layoutVertically();
+  const title = titleCol.addText("Progression");
+  title.font = Font.boldSystemFont(14);
+  title.textColor = C.white;
+  titleCol.addSpacer(2);
+  const subtitle = titleCol.addText("RÉPÉTITIONS À CHARGE IDENTIQUE");
+  subtitle.font = Font.semiboldSystemFont(8);
+  subtitle.textColor = C.muted;
+  header.addSpacer();
+
+  const badge = header.addStack();
+  badge.layoutVertically();
+  badge.rightAlignContent();
+  if (trend === null) {
+    const status = badge.addText("EN COURS");
+    status.font = Font.boldSystemFont(9);
+    status.textColor = C.muted;
+    const caption = badge.addText("3 sem. + 3 sem.");
+    caption.font = Font.semiboldSystemFont(7);
+    caption.textColor = C.muted;
+  } else {
+    const stable = Math.abs(trend) < 1;
+    const up = trend >= 1;
+    const symbol = stable ? "→" : (up ? "↗" : "↘");
+    const status = badge.addText(symbol + " " + (trend > 0 ? "+" : "") + trend.toFixed(1).replace(".", ",") + "%");
+    status.font = Font.boldSystemFont(16);
+    status.textColor = stable ? C.muted : (up ? C.green : C.orange);
+    const caption = badge.addText("TENDANCE · 3 SEM.");
+    caption.font = Font.semiboldSystemFont(7);
+    caption.textColor = C.muted;
+  }
+
+  body.addSpacer(7);
   const img = body.addImage(drawProgress(values, weekLabels));
   img.imageSize = new Size(W, H);
 
