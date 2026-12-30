@@ -131,7 +131,7 @@ function buildWidget(values, weekLabels) {
   const title = header.addStack();
   title.layoutVertically();
   const name = title.addText("PROGRESSION");
-  name.font = Font.boldSystemFont(22);
+  name.font = Font.boldSystemFont(14);
   name.textColor = C.white;
   const sub = title.addText("RENFORCEMENT · BASE 100");
   sub.font = Font.semiboldSystemFont(8);
@@ -142,7 +142,7 @@ function buildWidget(values, weekLabels) {
     value.layoutVertically();
     value.addSpacer(1);
     const number = value.addText(Math.round(latest).toString());
-    number.font = Font.boldSystemFont(14);
+    number.font = Font.boldSystemFont(22);
     number.textColor = delta >= 0 ? C.green : C.orange;
     number.rightAlignText();
     const change = value.addText((delta >= 0 ? "+" : "") + Math.round(delta) + " pts");
