@@ -19,6 +19,8 @@
     "biceps": "progression/biceps.js",
     "fingers": "progression/fingers.js",
     "update": "loader/update.js",
-    "planning": "objectif/planning.js"
+    "planning": "objectif/planning.js",
+    "muscles": "muscles/muscles.js",
+    "balance": "balance/balance.js"
   }
 }

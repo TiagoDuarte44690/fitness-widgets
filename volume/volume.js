@@ -58,14 +58,15 @@ const COLOR = {
   legsDim: new Color("#6A3FA6"),
   chestDim: new Color("#A8286F"),
   green: new Color("#2EE59D"),
-  orange: new Color("#FF9F1C")
+  orange: new Color("#FF9F1C"),
+  cyan: new Color("#00D2FF")
 };
 
 const DEFAULT_SPORT_GROUPS = ["Souplesse", "Escalade", "Pole dance", "Badminton"];
 
 // Semaines [{ weekNum, volume (unités de charge), sessions }], la dernière étant la semaine en cours
 async function getWeeks() {
-  const [build, detection, objectif, volume, source, D, history, load, data] = await Promise.all([
+  const [build, detection, objectif, volume, source, D, history, load, data, muscleEngine, muscleConfig] = await Promise.all([
     importRemote("shared/SportConfig.js"),
     importJson("shared/config/detection.json"),
     importJson("objectif/config/objectif.json"),
@@ -74,7 +75,9 @@ async function getWeeks() {
     importRemote("shared/SportDates.js"),
     importRemote("shared/SportHistory.js"),
     importRemote("shared/SportLoad.js"),
-    importRemote("shared/FitNotesData.js")
+    importRemote("shared/FitNotesData.js"),
+    importRemote("shared/SportMuscles.js"),
+    importJson("shared/config/muscles.json")
   ]);
   const cfg = build({ detection, objectif, volume });
   const today = D.isoOf(new Date());
@@ -87,13 +90,14 @@ async function getWeeks() {
     throw new Error("Valeur invalide (load.monthsShown) dans volume/config/volume.json : " + JSON.stringify(months));
   }
   const weeksShown = Math.round(months * 52 / 12);
+  const progression = muscleEngine.weeklyProgress(table, muscleConfig, today, weeksShown);
   // Catégorie « Sport » = groupes listés dans volume.json > categories.sport ; le reste est du renforcement
   const sportGroups = new Set((volume.categories && volume.categories.sport) || DEFAULT_SPORT_GROUPS);
   return load(D).weekly(cfg, sessions, today, weeksShown, planned).map(w => {
     const sport = Object.entries(w.byGroup).reduce((t, [group, v]) => sportGroups.has(group) ? t + v : t, 0);
     return {
       weekNum: w.weekNum, monday: w.monday, volume: w.total, minutes: w.minutes, plannedMinutes: w.plannedMinutes || 0, sessions: w.count, planned: w.planned,
-      sport, strength: w.total - sport
+      sport, strength: w.total - sport, progression: progression[w.monday]
     };
   });
 }
@@ -233,6 +237,19 @@ function drawBars(weeks, width, height) {
     ctx.setLineWidth(1.4 * scale);
     ctx.strokeEllipse(new Rect(projected.x - r, projected.y - r, r * 2, r * 2));
   }
+  // Courbe de progression : indice base 100, exercices comparés à charge identique.
+  const progressPoints = weeks.map((w, i) => ({x: axisW + i * slot + slot / 2, value: w.progression})).filter(p => p.value !== null && p.value !== undefined);
+  const progressY = value => chartTop + maxH - (Math.max(80, Math.min(120, value)) - 80) / 40 * maxH;
+  const baseY = progressY(100);
+  const baseLine = new Path(); baseLine.move(new Point(axisW, baseY)); baseLine.addLine(new Point(width * scale, baseY));
+  ctx.setStrokeColor(C.cyan); ctx.setLineWidth(0.65 * scale); ctx.addPath(baseLine); ctx.strokePath();
+  for (let i = 1; i < progressPoints.length; i++) {
+    const a=progressPoints[i-1], b=progressPoints[i];
+    const path=new Path(); path.move(new Point(a.x,progressY(a.value))); path.addLine(new Point(b.x,progressY(b.value)));
+    ctx.setStrokeColor(COLOR.bg); ctx.setLineWidth(3.2*scale); ctx.addPath(path); ctx.strokePath();
+    ctx.setStrokeColor(COLOR.cyan); ctx.setLineWidth(1.7*scale); ctx.addPath(path); ctx.strokePath();
+  }
+  progressPoints.forEach((p,i)=>{const r=(i===progressPoints.length-1?2.8:1.9)*scale;ctx.setFillColor(COLOR.bg);ctx.fillEllipse(new Rect(p.x-r-scale,progressY(p.value)-r-scale,(r+scale)*2,(r+scale)*2));ctx.setFillColor(COLOR.cyan);ctx.fillEllipse(new Rect(p.x-r,progressY(p.value)-r,r*2,r*2));});
   points.forEach((point, i) => {
     if (projected && i === points.length - 1) return;  // un seul point pour la semaine en cours
     const r = (i === weeks.length - 1 ? 2.8 : 2) * scale;
@@ -265,7 +282,7 @@ function buildWidget(weeks, family) {
   titleCol.addSpacer(2);
   const legend = titleCol.addStack();
   legend.centerAlignContent();
-  [["RENFORCEMENT", COLOR.legs], ["SPORT", COLOR.chest], ["TEMPS", COLOR.orange]].forEach(([text, color], i) => {
+  [["RENF.", COLOR.legs], ["SPORT", COLOR.chest], ["TEMPS", COLOR.orange], ["PROG. 100", COLOR.cyan]].forEach(([text, color], i) => {
     if (i > 0) legend.addSpacer(8);
     const dot = legend.addStack();
     dot.size = new Size(6, 6);
@@ -273,7 +290,7 @@ function buildWidget(weeks, family) {
     dot.backgroundColor = color;
     legend.addSpacer(4);
     const label = legend.addText(text);
-    label.font = Font.semiboldSystemFont(9.5);
+    label.font = Font.semiboldSystemFont(8.5);
     label.textColor = color;
   });
   if (STALE.length) {
