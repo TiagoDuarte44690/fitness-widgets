@@ -75,7 +75,7 @@ async function getData() {
       if (!re.test(String(row[col.exercise] || "").trim())) continue;
       if (col.warmup >= 0 && ["1", "true"].includes(String(row[col.warmup]).toLowerCase())) continue;
       const date = String(row[col.date] || "").trim();
-      const reps = Math.floor(Number(String(row[col.reps]).replace(",", "."));
+      const reps = Math.floor(Number(String(row[col.reps]).replace(",", ".")));
       const weight = Number(String(row[col.weight]).replace(",", ".")) || 0;
       if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today && reps > 0) sets.push({ date, reps, weight });
     }
