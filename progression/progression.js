@@ -1,4 +1,4 @@
-// FITNESS — PROGRESSION GLOBALE (petit widget)
+// FITNESS — PROGRESSION GLOBALE (widget adaptatif)
 // Indice base 100 : évolution des répétitions par série, à charge identique.
 
 const RAW = "https://raw.githubusercontent.com/TiagoDuarte44690/fitness-widgets/main/";
@@ -30,8 +30,8 @@ const C = {
   card: new Color("#161124")
 };
 
-const W = 218;
-const H = 47; // environ la moitié du graphique Volume (94 pt)
+const W = Math.max(220, Math.round(Device.screenSize().width - 64));
+const H = 82; // graphique plus haut, adapté au widget moyen/grand
 
 function drawProgress(values, weekLabels) {
   const scale = Device.screenScale();
@@ -119,7 +119,7 @@ function valueIsNumber(v) { return v !== null && v !== undefined && Number.isFin
 function buildWidget(values, weekLabels) {
   const w = new ListWidget();
   w.backgroundColor = C.bg;
-  w.setPadding(9, 10, 9, 10);
+  w.setPadding(12, 14, 12, 14);
 
   const valid = values.filter(valueIsNumber);
   const latest = valid.length ? Number(valid[valid.length - 1]) : null;
@@ -131,10 +131,10 @@ function buildWidget(values, weekLabels) {
   const title = header.addStack();
   title.layoutVertically();
   const name = title.addText("PROGRESSION");
-  name.font = Font.boldSystemFont(11);
+  name.font = Font.boldSystemFont(22);
   name.textColor = C.white;
   const sub = title.addText("RENFORCEMENT · BASE 100");
-  sub.font = Font.semiboldSystemFont(6.5);
+  sub.font = Font.semiboldSystemFont(8);
   sub.textColor = C.muted;
   header.addSpacer();
   if (latest !== null) {
@@ -146,7 +146,7 @@ function buildWidget(values, weekLabels) {
     number.textColor = delta >= 0 ? C.green : C.orange;
     number.rightAlignText();
     const change = value.addText((delta >= 0 ? "+" : "") + Math.round(delta) + " pts");
-    change.font = Font.semiboldSystemFont(7);
+    change.font = Font.semiboldSystemFont(9);
     change.textColor = delta >= 0 ? C.green : C.orange;
     change.rightAlignText();
   } else {
@@ -155,13 +155,13 @@ function buildWidget(values, weekLabels) {
     noData.textColor = C.muted;
   }
 
-  w.addSpacer(5);
+  w.addSpacer(9);
   const image = w.addImage(drawProgress(values, weekLabels));
   image.imageSize = new Size(W, H);
-  w.addSpacer(3);
+  w.addSpacer(6);
   const foot = w.addStack();
   const left = foot.addText("100 = référence initiale");
-  left.font = Font.systemFont(6.5);
+  left.font = Font.systemFont(8);
   left.textColor = C.muted;
   foot.addSpacer();
   const right = foot.addText("8 dernières semaines");
