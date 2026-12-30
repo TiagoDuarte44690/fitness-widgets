@@ -79,7 +79,7 @@ async function getData() {
   const names = settings.names.map(normalizeName);
   const { headers, rows } = await data.load(source.bookmark);
   const idx = name => headers.findIndex(h => normalizeName(h) === normalizeName(name));
-  const col = { date: idx("Date"), exercise: idx("Exercise"), reps: idx("Reps") };
+  const col = { date: idx("Date"), exercise: idx("Exercise"), reps: idx("Reps"), warmup: idx("Is Warmup") };
   if (Object.values(col).some(i => i < 0)) throw new Error("Colonnes manquantes : Date, Exercise, Reps.");
 
   const today = D.isoOf(new Date());
@@ -87,7 +87,9 @@ async function getData() {
   const monday = D.dayIndex(today) >= 5 ? D.mondayOf(today) : D.addDays(D.mondayOf(today), -7);
   const days = [D.addDays(monday, 5), D.addDays(monday, 6)].map(date => ({ date, reps: 0, sets: 0 }));
   for (const row of rows) {
-    const day = days.find(d => d.date === String(row[col.date] || "").trim());
+    const date = String(row[col.date] || "").trim();
+    if (date > today || (col.warmup >= 0 && ["1", "true"].includes(String(row[col.warmup]).toLowerCase()))) continue;
+    const day = days.find(d => d.date === date);
     if (!day || !names.includes(normalizeName(row[col.exercise]))) continue;
     const reps = Number(String(row[col.reps]).replace(",", "."));
     if (!Number.isFinite(reps) || reps <= 0) continue;
