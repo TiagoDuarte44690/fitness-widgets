@@ -151,7 +151,6 @@ function buildWidget(values, weekLabels) {
 
   const badge = header.addStack();
   badge.layoutVertically();
-  badge.rightAlignContent();
   if (trend === null) {
     const status = badge.addText("EN COURS");
     status.font = Font.boldSystemFont(9);
