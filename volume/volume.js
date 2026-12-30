@@ -242,7 +242,7 @@ function drawBars(weeks, width, height) {
   const progressY = value => chartTop + maxH - (Math.max(80, Math.min(120, value)) - 80) / 40 * maxH;
   const baseY = progressY(100);
   const baseLine = new Path(); baseLine.move(new Point(axisW, baseY)); baseLine.addLine(new Point(width * scale, baseY));
-  ctx.setStrokeColor(C.cyan); ctx.setLineWidth(0.65 * scale); ctx.addPath(baseLine); ctx.strokePath();
+  ctx.setStrokeColor(COLOR.cyan); ctx.setLineWidth(0.65 * scale); ctx.addPath(baseLine); ctx.strokePath();
   for (let i = 1; i < progressPoints.length; i++) {
     const a=progressPoints[i-1], b=progressPoints[i];
     const path=new Path(); path.move(new Point(a.x,progressY(a.value))); path.addLine(new Point(b.x,progressY(b.value)));
