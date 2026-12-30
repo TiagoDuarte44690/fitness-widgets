@@ -116,7 +116,7 @@ function drawProgress(values, weekLabels) {
 }
 function valueIsNumber(v) { return v !== null && v !== undefined && Number.isFinite(Number(v)); }
 
-function buildWidget(values) {
+function buildWidget(values, weekLabels) {
   const w = new ListWidget();
   w.backgroundColor = C.bg;
   w.setPadding(9, 10, 9, 10);
@@ -156,7 +156,7 @@ function buildWidget(values) {
   }
 
   w.addSpacer(5);
-  const image = w.addImage(drawProgress(values, weeks));
+  const image = w.addImage(drawProgress(values, weekLabels));
   image.imageSize = new Size(W, H);
   w.addSpacer(3);
   const foot = w.addStack();
@@ -186,7 +186,7 @@ async function main() {
   const series = engine.weeklyProgress(table, cfg, today, count);
   const weeks = Object.keys(series).sort();
   const values = weeks.map(week => series[week]);
-  const widget = buildWidget(values);
+  const widget = buildWidget(values, weeks);
   if (config.runsInWidget) Script.setWidget(widget);
   else await widget.presentSmall();
 }
