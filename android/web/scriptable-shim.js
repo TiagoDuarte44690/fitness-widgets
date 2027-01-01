@@ -213,7 +213,8 @@
       el.src = node.image.canvas.toDataURL();
       el.style.display = "block";
       el.style.flexShrink = "0";
-      const size = node.imageSize || node.image.size;
+      const size = node.imageSize ||
+        new Size(node.image.size.width / shim.scale, node.image.size.height / shim.scale);
       el.style.width = px(size.width);
       el.style.height = px(size.height);
       if (node.align === "center") el.style.alignSelf = "center";

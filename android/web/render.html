@@ -51,7 +51,9 @@ async function capture(root, s, ratio) {
     if (!q.get("cache")) {
       Object.keys(localStorage).filter(k => k.startsWith("sw:")).forEach(k => localStorage.removeItem(k));
     }
-    shim.scale = scale;
+    const ratio = Number(q.get("ratio")) || window.devicePixelRatio || 1;
+    // Les dessins (canvas) sont produits à la résolution finale pour rester nets.
+    shim.scale = scale * ratio;
     shim.rewriteUrl = url => url.startsWith(RAW) ? base + url.slice(RAW.length).replace(/\?.*$/, "") : url;
     stage("lecture des données");
     await shim.loadData(q.get("data") || base + "data/Data.xlsx");
@@ -63,7 +65,7 @@ async function capture(root, s, ratio) {
     const root = shim.renderWidget(widget, usedFamily, out, scale);
     // Le WebView hors écran ne peut pas être dessiné : on exporte le rendu en PNG depuis la page.
     stage("export PNG");
-    const png = await capture(root, scale, Number(q.get("ratio")) || window.devicePixelRatio || 1);
+    const png = await capture(root, scale, ratio);
     window.__png = png;
     document.title = "ready";
     if (window.AndroidBridge) window.AndroidBridge.onImage(png);
