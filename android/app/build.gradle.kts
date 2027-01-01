@@ -18,6 +18,14 @@ android {
     // Les scripts du dépôt et le shim Scriptable sont embarqués tels quels.
     sourceSets["main"].assets.srcDirs("../web")
 
+    // Clé de debug fixe : les mises à jour de l'APK s'installent par-dessus la version précédente.
+    signingConfigs.getByName("debug") {
+        storeFile = file("debug.keystore")
+        storePassword = "android"
+        keyAlias = "androiddebugkey"
+        keyPassword = "android"
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
