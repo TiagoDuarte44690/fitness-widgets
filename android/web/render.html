@@ -45,18 +45,24 @@ async function capture(root, s, ratio) {
   const family = q.get("family") || "small";
   const scale = Number(q.get("scale")) || 1;
   const shim = window.ScriptableShim;
+  const stage = name => { if (window.AndroidBridge) window.AndroidBridge.onStatus(name); };
+  stage("page chargée");
   try {
     if (!q.get("cache")) {
       Object.keys(localStorage).filter(k => k.startsWith("sw:")).forEach(k => localStorage.removeItem(k));
     }
     shim.scale = scale;
     shim.rewriteUrl = url => url.startsWith(RAW) ? base + url.slice(RAW.length).replace(/\?.*$/, "") : url;
+    stage("lecture des données");
     await shim.loadData(q.get("data") || base + "data/Data.xlsx");
+    stage("téléchargement du script");
     const source = await (await fetch(shim.rewriteUrl(RAW + script))).text();
+    stage("exécution du script");
     const { widget, family: usedFamily } = await shim.run(source, { name: script, family });
     if (!widget) throw new Error("Le script n'a produit aucun widget");
     const root = shim.renderWidget(widget, usedFamily, out, scale);
     // Le WebView hors écran ne peut pas être dessiné : on exporte le rendu en PNG depuis la page.
+    stage("export PNG");
     const png = await capture(root, scale, Number(q.get("ratio")) || window.devicePixelRatio || 1);
     window.__png = png;
     document.title = "ready";

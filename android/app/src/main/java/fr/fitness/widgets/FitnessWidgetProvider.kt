@@ -41,18 +41,32 @@ class FitnessWidgetProvider : AppWidgetProvider() {
         fun update(context: Context, manager: AppWidgetManager, id: Int, done: () -> Unit) {
             val def = Catalog.load(context, id)
             if (def == null) {
+                showText(context, manager, id, "Widget non configuré : retire-le et ajoute-le à nouveau")
                 done()
                 return
             }
+            showText(context, manager, id, "Chargement…")
             val options = manager.getAppWidgetOptions(id)
             val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 158)
             val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 158)
-            WidgetRenderer.render(context, def, width, height) { bitmap ->
-                val views = RemoteViews(context.packageName, R.layout.widget)
-                views.setImageViewBitmap(R.id.image, bitmap)
-                manager.updateAppWidget(id, views)
+            try {
+                WidgetRenderer.render(context, def, width, height) { bitmap ->
+                    val views = RemoteViews(context.packageName, R.layout.widget)
+                    views.setImageViewBitmap(R.id.image, bitmap)
+                    views.setTextViewText(R.id.message, "")
+                    manager.updateAppWidget(id, views)
+                    done()
+                }
+            } catch (e: Throwable) {
+                showText(context, manager, id, "Erreur : ${e.message}")
                 done()
             }
+        }
+
+        private fun showText(context: Context, manager: AppWidgetManager, id: Int, text: String) {
+            val views = RemoteViews(context.packageName, R.layout.widget)
+            views.setTextViewText(R.id.message, text)
+            manager.updateAppWidget(id, views)
         }
     }
 }

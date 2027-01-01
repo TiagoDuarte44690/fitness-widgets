@@ -11,6 +11,8 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Base64
 import android.webkit.JavascriptInterface
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -20,7 +22,7 @@ import android.webkit.WebViewClient
 // À appeler depuis le thread principal.
 object WidgetRenderer {
     private val base = mapOf("small" to (158f to 158f), "medium" to (338f to 158f), "large" to (338f to 354f))
-    private const val TIMEOUT_MS = 40_000L
+    private const val TIMEOUT_MS = 25_000L
 
     @SuppressLint("SetJavaScriptEnabled")
     fun render(context: Context, def: WidgetDef, widthDp: Int, heightDp: Int, done: (Bitmap) -> Unit) {
@@ -33,6 +35,7 @@ object WidgetRenderer {
         val handler = Handler(Looper.getMainLooper())
         val web = WebView(context.applicationContext)
         var finished = false
+        var stage = "démarrage"
 
         fun finish(bitmap: Bitmap) {
             if (finished) return
@@ -70,13 +73,22 @@ object WidgetRenderer {
             }
 
             @JavascriptInterface
+            fun onStatus(name: String) {
+                stage = name
+            }
+
+            @JavascriptInterface
             fun onError(message: String) {
                 handler.post { finish(errorBitmap(message)) }
             }
         }, "AndroidBridge")
-        web.webViewClient = object : WebViewClient() {}
+        web.webViewClient = object : WebViewClient() {
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (request.isForMainFrame) handler.post { finish(errorBitmap("Page : ${error.description}")) }
+            }
+        }
 
-        handler.postDelayed({ finish(errorBitmap("Délai dépassé")) }, TIMEOUT_MS)
+        handler.postDelayed({ finish(errorBitmap("Délai dépassé : $stage")) }, TIMEOUT_MS)
 
         val query = "script=${def.script}&family=${def.family}&scale=$scale&ratio=$density"
         web.loadUrl("file:///android_asset/render.html?$query")
