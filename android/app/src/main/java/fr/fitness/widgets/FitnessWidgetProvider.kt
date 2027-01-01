@@ -48,11 +48,9 @@ class FitnessWidgetProvider : AppWidgetProvider() {
             val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 158)
             val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 158)
             WidgetRenderer.render(context, def, width, height) { bitmap ->
-                if (bitmap != null) {
-                    val views = RemoteViews(context.packageName, R.layout.widget)
-                    views.setImageViewBitmap(R.id.image, bitmap)
-                    manager.updateAppWidget(id, views)
-                }
+                val views = RemoteViews(context.packageName, R.layout.widget)
+                views.setImageViewBitmap(R.id.image, bitmap)
+                manager.updateAppWidget(id, views)
                 done()
             }
         }

@@ -16,6 +16,26 @@
 <script>
 // Paramètres : script (chemin dans le dépôt), family (small|medium|large), scale,
 // base (racine du dépôt), data (URL de Data.xlsx), cache=1 pour garder les copies locales.
+async function capture(root, s, ratio) {
+  const w = root.offsetWidth, h = root.offsetHeight;
+  const clone = root.cloneNode(true);
+  clone.style.transform = "scale(" + s * ratio + ")";
+  clone.style.transformOrigin = "top left";
+  clone.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
+  const W = Math.round(w * s * ratio), H = Math.round(h * s * ratio);
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">' +
+    '<foreignObject width="100%" height="100%">' + new XMLSerializer().serializeToString(clone) +
+    "</foreignObject></svg>";
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  await img.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  canvas.getContext("2d").drawImage(img, 0, 0);
+  return canvas.toDataURL("image/png");
+}
+
 (async () => {
   const q = new URLSearchParams(location.search);
   const out = document.getElementById("out");
@@ -35,12 +55,17 @@
     const source = await (await fetch(shim.rewriteUrl(RAW + script))).text();
     const { widget, family: usedFamily } = await shim.run(source, { name: script, family });
     if (!widget) throw new Error("Le script n'a produit aucun widget");
-    shim.renderWidget(widget, usedFamily, out, scale);
+    const root = shim.renderWidget(widget, usedFamily, out, scale);
+    // Le WebView hors écran ne peut pas être dessiné : on exporte le rendu en PNG depuis la page.
+    const png = await capture(root, scale, Number(q.get("ratio")) || window.devicePixelRatio || 1);
+    window.__png = png;
     document.title = "ready";
+    if (window.AndroidBridge) window.AndroidBridge.onImage(png);
   } catch (e) {
     out.innerHTML = '<div id="err"></div>';
     document.getElementById("err").textContent = String(e.stack || e);
     document.title = "error";
+    if (window.AndroidBridge) window.AndroidBridge.onError(String(e.message || e));
   }
 })();
 </script>
