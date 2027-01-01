@@ -26,11 +26,18 @@ object WidgetRenderer {
 
     @SuppressLint("SetJavaScriptEnabled")
     fun render(context: Context, def: WidgetDef, widthDp: Int, heightDp: Int, done: (Bitmap) -> Unit) {
-        val (baseW, baseH) = base.getValue(def.family)
+        // Format choisi d'après la forme réelle du widget ; la mise en page remplit toute la surface.
+        val ratio = widthDp.toFloat() / heightDp
+        val family = when {
+            ratio > 1.6f -> "medium"
+            heightDp > 250 -> "large"
+            else -> "small"
+        }
+        val (baseW, baseH) = base.getValue(family)
         val scale = minOf(widthDp / baseW, heightDp / baseH)
         val density = context.resources.displayMetrics.density
-        val pxW = (baseW * scale * density).toInt().coerceAtLeast(1)
-        val pxH = (baseH * scale * density).toInt().coerceAtLeast(1)
+        val pxW = (widthDp * density).toInt().coerceAtLeast(1)
+        val pxH = (heightDp * density).toInt().coerceAtLeast(1)
 
         val handler = Handler(Looper.getMainLooper())
         val web = WebView(context.applicationContext)
@@ -90,7 +97,8 @@ object WidgetRenderer {
 
         handler.postDelayed({ finish(errorBitmap("Délai dépassé : $stage")) }, TIMEOUT_MS)
 
-        val query = "script=${def.script}&family=${def.family}&scale=$scale&ratio=$density"
+        val query = "script=${def.script}&family=$family&scale=$scale&ratio=$density" +
+            "&w=${widthDp / scale}&h=${heightDp / scale}"
         web.loadUrl("file:///android_asset/render.html?$query")
     }
 }

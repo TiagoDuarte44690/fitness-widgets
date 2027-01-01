@@ -133,7 +133,7 @@
   class WidgetText {
     constructor(text) {
       this.text = text; this.font = Font.systemFont(12); this.textColor = Color.white();
-      this.lineLimit = 0; this.align = "left";
+      this.lineLimit = 0; this.align = "left"; this.minimumScaleFactor = 0;
     }
     leftAlignText() { this.align = "left"; }
     centerAlignText() { this.align = "center"; }
@@ -151,10 +151,10 @@
   class WidgetStack {
     constructor() {
       this.children = []; this.vertical = false; this.spacing = 0; this.size = new Size(0, 0);
-      this.pad = [0, 0, 0, 0]; this.cornerRadius = 0; this.borderWidth = 0; this.align = "center";
+      this.pad = [0, 0, 0, 0]; this.cornerRadius = 0; this.borderWidth = 0; this.align = "flex-start";
     }
-    layoutVertically() { this.vertical = true; this.align = "flex-start"; }
-    layoutHorizontally() { this.vertical = false; this.align = "center"; }
+    layoutVertically() { this.vertical = true; }
+    layoutHorizontally() { this.vertical = false; }
     topAlignContent() { this.align = "flex-start"; }
     centerAlignContent() { this.align = "center"; }
     bottomAlignContent() { this.align = "flex-end"; }
@@ -179,7 +179,7 @@
 
   function px(n) { return n + "px"; }
 
-  function buildNode(node, parentVertical) {
+  function buildNode(node, parentVertical, topLevel) {
     let el;
     if (node instanceof WidgetSpacer) {
       el = document.createElement("div");
@@ -205,7 +205,12 @@
         el.style.webkitLineClamp = String(node.lineLimit);
         el.style.webkitBoxOrient = "vertical";
       }
-      el.style.flexShrink = "0";
+      el.style.flexShrink = "1";
+      el.style.minWidth = "0";
+      if (node.minimumScaleFactor) {
+        el.dataset.minScale = String(node.minimumScaleFactor);
+        el.dataset.fontSize = String(node.font.size);
+      }
       return el;
     }
     if (node instanceof WidgetImage) {
@@ -227,6 +232,11 @@
     el.style.boxSizing = "border-box";
     el.style.flexShrink = "0";
     el.style.padding = node.pad.map(px).join(" ");
+    // Comme sur iOS, une pile contenant un espaceur flexible occupe tout l'espace disponible.
+    if (node.children.some(c => c instanceof WidgetSpacer && c.length == null)) {
+      if (node.vertical === parentVertical) el.style.flexGrow = "1";
+      else el.style.alignSelf = "stretch";
+    }
     if (node.size.width > 0) el.style.width = px(node.size.width);
     if (node.size.height > 0) el.style.height = px(node.size.height);
     if (node.backgroundColor) el.style.background = node.backgroundColor.css();
@@ -234,17 +244,36 @@
     if (node.borderWidth) {
       el.style.border = node.borderWidth + "px solid " + (node.borderColor ? node.borderColor.css() : "#000");
     }
+    // Les piles directement sous le widget remplissent toute la surface (tablette plus grande que l'iPhone).
+    if (topLevel) {
+      el.style.alignSelf = "stretch";
+      if (node.vertical === parentVertical) el.style.flexGrow = "1";
+    }
     node.children.forEach((child, i) => {
-      const kid = buildNode(child, node.vertical);
+      const kid = buildNode(child, node.vertical, false);
       if (i > 0 && node.spacing) kid.style[node.vertical ? "marginTop" : "marginLeft"] = px(node.spacing);
       el.appendChild(kid);
     });
     return el;
   }
 
-  function renderWidget(widget, family, container, scale) {
-    const [w, h] = SIZES[family] || SIZES.medium;
-    const root = buildNode(widget, true);
+  // Réduit les textes qui débordent jusqu'à leur facteur minimal (minimumScaleFactor).
+  function fitTexts(root) {
+    root.querySelectorAll("[data-min-scale]").forEach(el => {
+      const base = Number(el.dataset.fontSize);
+      const min = Number(el.dataset.minScale);
+      for (let f = 1; f >= min && el.scrollWidth > el.clientWidth + 1; f -= 0.05) {
+        el.style.fontSize = base * f + "px";
+      }
+    });
+  }
+
+  function renderWidget(widget, family, container, scale, width, height) {
+    const [w, h] = width && height ? [width, height] : SIZES[family] || SIZES.medium;
+    const root = buildNode(widget, true, false);
+    Array.from(root.children).forEach(kid => {
+      if (kid.style.display === "flex") { kid.style.alignSelf = "stretch"; kid.style.flexGrow = "1"; }
+    });
     root.style.width = px(w);
     root.style.height = px(h);
     root.style.overflow = "hidden";
@@ -253,6 +282,7 @@
     root.style.transformOrigin = "top left";
     if (scale && scale !== 1) root.style.transform = "scale(" + scale + ")";
     container.appendChild(root);
+    fitTexts(root);
     return root;
   }
 

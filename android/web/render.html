@@ -62,7 +62,7 @@ async function capture(root, s, ratio) {
     stage("exécution du script");
     const { widget, family: usedFamily } = await shim.run(source, { name: script, family });
     if (!widget) throw new Error("Le script n'a produit aucun widget");
-    const root = shim.renderWidget(widget, usedFamily, out, scale);
+    const root = shim.renderWidget(widget, usedFamily, out, scale, Number(q.get("w")) || 0, Number(q.get("h")) || 0);
     // Le WebView hors écran ne peut pas être dessiné : on exporte le rendu en PNG depuis la page.
     stage("export PNG");
     const png = await capture(root, scale, ratio);
