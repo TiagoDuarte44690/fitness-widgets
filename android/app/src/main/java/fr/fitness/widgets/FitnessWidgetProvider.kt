@@ -1,8 +1,10 @@
 package fr.fitness.widgets
 
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.widget.RemoteViews
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -28,7 +30,7 @@ class FitnessWidgetProvider : AppWidgetProvider() {
     ) = update(context, manager, id) {}
 
     override fun onEnabled(context: Context) {
-        val request = PeriodicWorkRequestBuilder<RefreshWorker>(30, TimeUnit.MINUTES).build()
+        val request = PeriodicWorkRequestBuilder<RefreshWorker>(15, TimeUnit.MINUTES).build()
         WorkManager.getInstance(context)
             .enqueueUniquePeriodicWork("refresh", ExistingPeriodicWorkPolicy.KEEP, request)
     }
@@ -54,6 +56,8 @@ class FitnessWidgetProvider : AppWidgetProvider() {
                     val views = RemoteViews(context.packageName, R.layout.widget)
                     views.setImageViewBitmap(R.id.image, bitmap)
                     views.setTextViewText(R.id.message, "")
+                    setTapToRefresh(context, views, id)
+                    DataWatcher.markRendered(context)
                     manager.updateAppWidget(id, views)
                     done()
                 }
@@ -63,9 +67,21 @@ class FitnessWidgetProvider : AppWidgetProvider() {
             }
         }
 
+        // Un toucher sur le widget force la mise à jour.
+        private fun setTapToRefresh(context: Context, views: RemoteViews, id: Int) {
+            val intent = Intent(context, FitnessWidgetProvider::class.java)
+                .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(id))
+            val pending = PendingIntent.getBroadcast(
+                context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.root, pending)
+        }
+
         private fun showText(context: Context, manager: AppWidgetManager, id: Int, text: String) {
             val views = RemoteViews(context.packageName, R.layout.widget)
             views.setTextViewText(R.id.message, text)
+            setTapToRefresh(context, views, id)
             manager.updateAppWidget(id, views)
         }
     }
