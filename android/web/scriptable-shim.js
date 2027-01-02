@@ -48,28 +48,38 @@
   }
 
   // ---------- Path et DrawContext ----------
+  const f = n => Math.round(n * 1000) / 1000;
+  const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  // Les chemins et dessins sont conservés en SVG (vectoriel) : ils restent nets à toute taille.
   class Path {
-    constructor() { this.p = new Path2D(); }
-    move(pt) { this.p.moveTo(pt.x, pt.y); }
-    addLine(pt) { this.p.lineTo(pt.x, pt.y); }
-    addLines(points) {
-      points.forEach((pt, i) => (i === 0 ? this.p.moveTo(pt.x, pt.y) : this.p.lineTo(pt.x, pt.y)));
+    constructor() { this.d = ""; }
+    move(pt) { this.d += "M" + f(pt.x) + " " + f(pt.y); }
+    addLine(pt) { this.d += "L" + f(pt.x) + " " + f(pt.y); }
+    addLines(points) { points.forEach((pt, i) => (i === 0 ? this.move(pt) : this.addLine(pt))); }
+    addRect(r) {
+      this.d += "M" + f(r.x) + " " + f(r.y) + "h" + f(r.width) + "v" + f(r.height) + "h" + f(-r.width) + "Z";
     }
-    addRect(r) { this.p.rect(r.x, r.y, r.width, r.height); }
     addEllipse(r) {
-      this.p.ellipse(r.x + r.width / 2, r.y + r.height / 2, r.width / 2, r.height / 2, 0, 0, Math.PI * 2);
+      const rx = r.width / 2, ry = r.height / 2, cx = r.x + rx, cy = r.y + ry;
+      this.d += "M" + f(cx - rx) + " " + f(cy) + "A" + f(rx) + " " + f(ry) + " 0 1 0 " + f(cx + rx) + " " + f(cy) +
+        "A" + f(rx) + " " + f(ry) + " 0 1 0 " + f(cx - rx) + " " + f(cy) + "Z";
     }
     addRoundedRect(r, rw, rh) {
-      const radius = Math.min(rw, rh, r.width / 2, r.height / 2);
-      this.p.roundRect(r.x, r.y, r.width, r.height, radius);
+      const k = Math.min(rw, rh, r.width / 2, r.height / 2), x = r.x, y = r.y, w = r.width, h = r.height;
+      this.d += "M" + f(x + k) + " " + f(y) + "H" + f(x + w - k) + "A" + f(k) + " " + f(k) + " 0 0 1 " + f(x + w) + " " + f(y + k) +
+        "V" + f(y + h - k) + "A" + f(k) + " " + f(k) + " 0 0 1 " + f(x + w - k) + " " + f(y + h) +
+        "H" + f(x + k) + "A" + f(k) + " " + f(k) + " 0 0 1 " + f(x) + " " + f(y + h - k) +
+        "V" + f(y + k) + "A" + f(k) + " " + f(k) + " 0 0 1 " + f(x + k) + " " + f(y) + "Z";
     }
-    closeSubpath() { this.p.closePath(); }
+    closeSubpath() { this.d += "Z"; }
   }
 
   class ScriptableImage {
-    constructor(canvas) {
-      this.canvas = canvas;
-      this.size = new Size(canvas.width, canvas.height);
+    constructor(svg, size) {
+      this.svg = svg;
+      this.size = size;
+      this.url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
   }
 
@@ -81,52 +91,55 @@
       this._align = "center";
       this._font = Font.systemFont(12);
       this._textColor = new Color("000000");
-      this._ctx = null;
+      this._fill = new Color("000000");
+      this._stroke = new Color("000000");
+      this._lw = 1;
+      this._path = null;
+      this._out = [];
     }
-    get ctx() {
-      if (!this._ctx) {
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(this.size.width));
-        canvas.height = Math.max(1, Math.round(this.size.height));
-        this._ctx = canvas.getContext("2d");
-      }
-      return this._ctx;
-    }
-    setFillColor(c) { this.ctx.fillStyle = c.css(); }
-    setStrokeColor(c) { this.ctx.strokeStyle = c.css(); }
-    setLineWidth(w) { this.ctx.lineWidth = w; }
-    setFont(f) { this._font = f; }
+    setFillColor(c) { this._fill = c; }
+    setStrokeColor(c) { this._stroke = c; }
+    setLineWidth(w) { this._lw = w; }
+    setFont(fo) { this._font = fo; }
     setTextColor(c) { this._textColor = c; }
     setTextAlignedLeft() { this._align = "left"; }
     setTextAlignedCenter() { this._align = "center"; }
     setTextAlignedRight() { this._align = "right"; }
-    fillRect(r) { this.ctx.fillRect(r.x, r.y, r.width, r.height); }
-    strokeRect(r) { this.ctx.strokeRect(r.x, r.y, r.width, r.height); }
-    _ellipse(r) {
-      this.ctx.beginPath();
-      this.ctx.ellipse(r.x + r.width / 2, r.y + r.height / 2, r.width / 2, r.height / 2, 0, 0, Math.PI * 2);
+    _fillAttr() { return ' fill="' + this._fill.css() + '"'; }
+    _strokeAttr() {
+      return ' fill="none" stroke="' + this._stroke.css() + '" stroke-width="' + f(this._lw) + '"';
     }
-    fillEllipse(r) { this._ellipse(r); this.ctx.fill(); }
-    strokeEllipse(r) { this._ellipse(r); this.ctx.stroke(); }
+    _shape(r, extra, attrs) {
+      const p = new Path(); extra(p);
+      this._out.push('<path d="' + p.d + '"' + attrs + "/>");
+    }
+    fillRect(r) { this._shape(r, p => p.addRect(r), this._fillAttr()); }
+    strokeRect(r) { this._shape(r, p => p.addRect(r), this._strokeAttr()); }
+    fillEllipse(r) { this._shape(r, p => p.addEllipse(r), this._fillAttr()); }
+    strokeEllipse(r) { this._shape(r, p => p.addEllipse(r), this._strokeAttr()); }
     addPath(path) { this._path = path; }
-    fillPath() { if (this._path) this.ctx.fill(this._path.p); }
-    strokePath() { if (this._path) this.ctx.stroke(this._path.p); }
-    drawImageInRect(img, r) { this.ctx.drawImage(img.canvas, r.x, r.y, r.width, r.height); }
+    fillPath() { if (this._path) this._out.push('<path d="' + this._path.d + '"' + this._fillAttr() + ' fill-rule="nonzero"/>'); }
+    strokePath() { if (this._path) this._out.push('<path d="' + this._path.d + '"' + this._strokeAttr() + "/>"); }
+    drawImageInRect(img, r) {
+      this._out.push('<image href="' + img.url + '" x="' + f(r.x) + '" y="' + f(r.y) + '" width="' + f(r.width) +
+        '" height="' + f(r.height) + '" preserveAspectRatio="none"/>');
+    }
     drawText(text, pt) {
       this.drawTextInRect(text, new Rect(pt.x, pt.y, this.size.width - pt.x, this._font.size * 1.4));
     }
     drawTextInRect(text, r) {
-      const c = this.ctx;
-      c.save();
-      c.font = this._font.css();
-      c.fillStyle = this._textColor.css();
-      c.textAlign = this._align;
-      c.textBaseline = "middle";
+      const anchor = this._align === "center" ? "middle" : this._align === "right" ? "end" : "start";
       const x = this._align === "center" ? r.x + r.width / 2 : this._align === "right" ? r.x + r.width : r.x;
-      c.fillText(String(text), x, r.y + r.height / 2);
-      c.restore();
+      this._out.push('<text x="' + f(x) + '" y="' + f(r.y + r.height / 2) + '" text-anchor="' + anchor +
+        '" dominant-baseline="central" style="font:' + this._font.css().replace(/"/g, "'") + '" fill="' +
+        this._textColor.css() + '">' + esc(text) + "</text>");
     }
-    getImage() { return new ScriptableImage(this.ctx.canvas); }
+    getImage() {
+      const w = Math.max(1, this.size.width), h = Math.max(1, this.size.height);
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + f(w) + '" height="' + f(h) + '" viewBox="0 0 ' +
+        f(w) + " " + f(h) + '">' + this._out.join("") + "</svg>";
+      return new ScriptableImage(svg, new Size(w, h));
+    }
   }
 
   // ---------- Widget ----------
@@ -215,7 +228,7 @@
     }
     if (node instanceof WidgetImage) {
       el = document.createElement("img");
-      el.src = node.image.canvas.toDataURL();
+      el.src = node.image.url;
       el.style.display = "block";
       el.style.flexShrink = "0";
       const size = node.imageSize ||
