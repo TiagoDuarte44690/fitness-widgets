@@ -8,6 +8,9 @@ on:
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,8 +25,16 @@ jobs:
           gradle-version: "8.7"
       - name: Build debug APK
         working-directory: android
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon -Pvc=${{ github.run_number }}
       - uses: actions/upload-artifact@v4
         with:
           name: fitness-widgets-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --title "build 0" --notes "APK"
+          gh release edit apk-latest --title "build ${{ github.run_number }}"
+          gh release upload apk-latest android/app/build/outputs/apk/debug/app-debug.apk --clobber
