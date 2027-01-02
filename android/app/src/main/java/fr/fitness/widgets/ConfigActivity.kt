@@ -5,6 +5,8 @@ import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
+import android.view.Gravity
+import android.widget.TextView
 
 // Choix du widget Scriptable à afficher lors de l'ajout sur l'écran d'accueil.
 class ConfigActivity : Activity() {
@@ -23,9 +25,11 @@ class ConfigActivity : Activity() {
             .setItems(Catalog.all.map { it.label }.toTypedArray()) { _, index ->
                 Catalog.save(this, id, index)
                 val manager = AppWidgetManager.getInstance(this)
-                FitnessWidgetProvider.update(this, manager, id) {}
                 setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
-                finish()
+                Refresher.showCached(this, manager, id)
+                val text = TextView(this).apply { textSize = 18f; gravity = Gravity.CENTER; text = "Chargement…" }
+                setContentView(text)
+                Refresher.refresh(this, listOf(id), { _, _, _ -> }) { finish() }
             }
             .setOnCancelListener { finish() }
             .show()

@@ -25,7 +25,7 @@ object WidgetRenderer {
     private const val TIMEOUT_MS = 25_000L
 
     @SuppressLint("SetJavaScriptEnabled")
-    fun render(context: Context, def: WidgetDef, widthDp: Int, heightDp: Int, done: (Bitmap) -> Unit) {
+    fun render(context: Context, def: WidgetDef, widthDp: Int, heightDp: Int, dataUrl: String, done: (Bitmap, Boolean) -> Unit) {
         // Format choisi d'après la forme réelle du widget ; la mise en page remplit toute la surface.
         val ratio = widthDp.toFloat() / heightDp
         val family = when {
@@ -44,11 +44,11 @@ object WidgetRenderer {
         var finished = false
         var stage = "démarrage"
 
-        fun finish(bitmap: Bitmap) {
+        fun finish(bitmap: Bitmap, ok: Boolean) {
             if (finished) return
             finished = true
             web.destroy()
-            done(bitmap)
+            done(bitmap, ok)
         }
 
         fun errorBitmap(message: String): Bitmap {
@@ -69,14 +69,14 @@ object WidgetRenderer {
             javaScriptEnabled = true
             domStorageEnabled = true
             allowFileAccessFromFileURLs = true
-            cacheMode = WebSettings.LOAD_NO_CACHE
+            cacheMode = WebSettings.LOAD_DEFAULT
         }
         web.addJavascriptInterface(object {
             @JavascriptInterface
             fun onImage(dataUrl: String) {
                 val bytes = Base64.decode(dataUrl.substringAfter(","), Base64.DEFAULT)
                 val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                handler.post { finish(bitmap ?: errorBitmap("PNG illisible")) }
+                handler.post { if (bitmap != null) finish(bitmap, true) else finish(errorBitmap("PNG illisible"), false) }
             }
 
             @JavascriptInterface
@@ -86,19 +86,19 @@ object WidgetRenderer {
 
             @JavascriptInterface
             fun onError(message: String) {
-                handler.post { finish(errorBitmap(message)) }
+                handler.post { finish(errorBitmap(message), false) }
             }
         }, "AndroidBridge")
         web.webViewClient = object : WebViewClient() {
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                if (request.isForMainFrame) handler.post { finish(errorBitmap("Page : ${error.description}")) }
+                if (request.isForMainFrame) handler.post { finish(errorBitmap("Page : ${error.description}"), false) }
             }
         }
 
-        handler.postDelayed({ finish(errorBitmap("Délai dépassé : $stage")) }, TIMEOUT_MS)
+        handler.postDelayed({ finish(errorBitmap("Délai dépassé : $stage"), false) }, TIMEOUT_MS)
 
         val query = "script=${def.script}&family=$family&scale=$scale&ratio=$density" +
-            "&w=${widthDp / scale}&h=${heightDp / scale}"
+            "&w=${widthDp / scale}&h=${heightDp / scale}&data=${java.net.URLEncoder.encode(dataUrl, "UTF-8")}"
         web.loadUrl("file:///android_asset/render.html?$query")
     }
 }

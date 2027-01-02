@@ -264,6 +264,11 @@
     }
     node.children.forEach((child, i) => {
       const kid = buildNode(child, node.vertical, false);
+      // Une pile qui n'en contient qu'une autre (simple conteneur) remplit tout l'espace.
+      if (node.children.length === 1 && child instanceof WidgetStack) {
+        kid.style.flexGrow = "1";
+        kid.style.alignSelf = "stretch";
+      }
       if (i > 0 && node.spacing) kid.style[node.vertical ? "marginTop" : "marginLeft"] = px(node.spacing);
       el.appendChild(kid);
     });
