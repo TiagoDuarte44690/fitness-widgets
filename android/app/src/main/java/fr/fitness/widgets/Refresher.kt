@@ -34,6 +34,17 @@ object Refresher {
         manager.updateAppWidget(id, views)
     }
 
+    // Barre de chargement en bas de chaque widget (null = masquée).
+    fun showProgress(context: Context, ids: List<Int>, percent: Int?) {
+        val manager = AppWidgetManager.getInstance(context)
+        for (id in ids) {
+            val views = RemoteViews(context.packageName, R.layout.widget)
+            views.setViewVisibility(R.id.progress, if (percent == null) android.view.View.GONE else android.view.View.VISIBLE)
+            if (percent != null) views.setProgressBar(R.id.progress, 100, percent, false)
+            manager.partiallyUpdateAppWidget(id, views)
+        }
+    }
+
     // Thread principal obligatoire. progress(fait, total, erreur éventuelle), puis done(nombre d'erreurs).
     fun refresh(
         context: Context, ids: List<Int>,

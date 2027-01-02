@@ -17,4 +17,15 @@
         android:padding="8dp"
         android:textColor="#FFFFFF"
         android:textSize="12sp" />
+    <ProgressBar
+        android:id="@+id/progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:layout_gravity="bottom"
+        android:max="100"
+        android:progress="0"
+        android:progressTint="#FF2E93"
+        android:progressBackgroundTint="#2A2440"
+        android:visibility="gone" />
 </FrameLayout>
