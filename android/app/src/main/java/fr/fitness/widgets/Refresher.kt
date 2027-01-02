@@ -1,10 +1,8 @@
 package fr.fitness.widgets
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.widget.RemoteViews
@@ -33,11 +31,6 @@ object Refresher {
         } else {
             views.setTextViewText(R.id.message, "Ouvre l'appli Fitness Widgets pour actualiser")
         }
-        val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        views.setOnClickPendingIntent(R.id.root, open)
         manager.updateAppWidget(id, views)
     }
 
