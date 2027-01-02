@@ -43,6 +43,9 @@ class RefreshService : Service() {
             startForeground(1, progressNotification(0), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } else startForeground(1, progressNotification(0))
 
+        // Un seul chargement à la fois : un second clic rejoint celui en cours.
+        if (running) return START_NOT_STICKY
+        running = true
         val app = applicationContext
         checkUpdate()
         val ids = Refresher.widgetIds(app)
@@ -54,6 +57,7 @@ class RefreshService : Service() {
                     .setSmallIcon(R.drawable.ring, 10)
                     .setContentTitle("$errors widget(s) en échec").setAutoCancel(true).build())
             }
+            running = false
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }
@@ -95,6 +99,7 @@ class RefreshService : Service() {
     }
 
     companion object {
+        @Volatile private var running = false
         const val CHANNEL = "refresh"
         const val CHANNEL_UPDATE = "update"
     }
